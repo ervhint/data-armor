@@ -1,6 +1,6 @@
 # PROGRESS
 Hackathon: Build Before Q-Day (QoreChain Developer Fest), category Encrypted Apps · Deadline: Thu 3 Dec 2026, 06:59 WIB (2 Dec, 23:59 UTC); target: finish on Wed 2 Dec · Track: web3 · Workflow: HACKATHON-WORKFLOW-V17.md
-Phase: P6 Build (U0 done) · Last gate passed: G5 Plan approved (2026-11-30; Laras: "I have take a look for plan.md, and i trust you for test.md") · Waiting for user: no (U0 starts in a new chat)
+Phase: P6 Build (U0, U1 accepted) · Last gate passed: G5 Plan approved (2026-11-30; Laras: "I have take a look for plan.md, and i trust you for test.md") · Waiting for user: no (U2 next)
 Golden path: docs/PLAN.md §1, steps 1–7 (Laras: "seems alright … I could see and judge later when the app is built")     App: Next.js 16 + Tailwind 4, clickable prototype at http://localhost:3000/prototype (Home is `/`) (dev server: `npm.cmd run dev`, because PowerShell blocks `npm.ps1`); localhost until P7
 Accounts: GitHub https://github.com/ervhint/data-armor (public since 30 Nov; first commit f29c7d0) · Vercel team `ervhint`, project `data-armor`, address `data-armor.vercel.app` attached (no deploy) · Supabase org `ervhint`: Staging ref `jebjiiquunqignkvjwgk` (Singapore) · Prod ref `hvafgjgrrywubmehrbri` (Seoul, untouched until P7) · Network: testnet `qorechain-diana` only (Laras's rule: never mainnet)
 Awards aimed for: AI-Native (AI usage log in `internal/ai-usage-notes.md`, rule in AGENTS.md)
@@ -47,7 +47,7 @@ Open: Supabase org and Staging and Prod refs (Laras, before P6) · npm account (
 | Build phase | Unit | Status | Tests | Notes |
 | --- | --- | --- | --- | --- |
 | A. Setup | U0 Skeleton and tests | accepted (commit 7603a54, GitHub Actions ✅) | `npm test`: 2 passed (T-0.1, T-0.3, T-0.4, T-0.5 done) | T-0.2 passed (one job, 22 s); CI has no keys, so the Staging test skips there |
-| B. Your keys | U1 Keys and setup | todo | — | |
+| B. Your keys | U1 Keys and setup | accepted (Laras, 30 Nov) | `npm test`: 11 passed; T-1.1 to T-1.6 ✅ | T-1.4 and T-1.6 passed live (Laras, 30 Nov: both txs confirmed, card saved; second run sent nothing). Staging table `cards` (2 migrations in `supabase/migrations/`). D-30 key type, D-31 "I Already Have Words" |
 | B. Your keys | U2 Sign In With QoreChain | todo | — | |
 | C. Armor and open | U3 Armor and Save | todo | — | |
 | C. Armor and open | U4 Two Shelves and Open | todo | — | |
@@ -56,4 +56,4 @@ Open: Supabase org and Staging and Prod refs (Laras, before P6) · npm account (
 
 Blockers: none. In U0, Laras pastes the Staging keys into `.env.local` herself.
 Supabase region (Laras, 30 Nov): Asia-Pacific for Staging and Prod (Supabase picks the exact place). Real regions (read 30 Nov): Staging Singapore, Prod Seoul. **P7 must-do (D-29): set the Vercel server region to Seoul (`icn1`) before the first deploy**, to sit next to Prod.
-Next action: U1 in a new chat `data-armor-P6-U1` (U0 was run in chat `data-armor-P6-U0`, Sonnet 5.5 · medium). Open: npm account (before U6 publishes), testnet explorer, QOR denom for the stamp (U1).
+Next action: U2 Sign In With QoreChain, in a new chat `data-armor-P6-U2`. U1 ran in chat `data-armor-P6-U1` (Opus 5.5). Open: npm account (before U6 publishes), testnet explorer. Answered: QOR denom is `uqor` (PLAN §6).

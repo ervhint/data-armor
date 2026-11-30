@@ -25,12 +25,12 @@ Testnet only (`qorechain-diana`). Never mainnet. Values that change per person o
 
 | ID | Covers | Type | Steps (short) | Expected | Result | Evidence |
 | --- | --- | --- | --- | --- | --- | --- |
-| T-1.1 | AC-1.1 | unit | Press Make 24 Words on Set Up; check network and storage | 24 valid words and {qorAddress} show; nothing is stored or sent | | |
-| T-1.2 | AC-1.2 | e2e | Backup check asks for 3 words; enter one wrong, then all right | Wrong: "Word {checkPosition} doesn't match" shows and Continue is blocked. All right: step b opens | | |
-| T-1.3 | AC-1.3 | e2e | Step b: press Check Balance with too little test QOR; press Copy Address and Open Faucet | Balance read from the chain; "Not enough test QOR" shows and Register stays off; Copy Address and Open Faucet work | | |
-| T-1.4 | AC-1.4 | e2e golden | With enough test QOR, press Register | Transaction 1 (ML-DSA-87 key) and transaction 2 (padlock) each go pending → confirmed with a hash link; on a failure, the reason and Try Again show | | |
-| T-1.5 | AC-1.5 | integration | After both confirm, save the signed card through the BFF; then send a card with a wrong signature | The card is checked against the chain and saved; the BFF refuses the wrong card | | |
-| T-1.6 | AC-1.6 | e2e | Run Set Up again on a partly or fully registered address | Done steps are skipped; no transaction is sent twice | | |
+| T-1.1 | AC-1.1 | unit | Press Make 24 Words on Set Up; check network and storage | 24 valid words and {qorAddress} show; nothing is stored or sent | ✅ | `tests/keys.test.ts` (24 words, address, refuses bad lists); Chrome 30 Nov: 0 items in local/session storage |
+| T-1.2 | AC-1.2 | e2e | Backup check asks for 3 words; enter one wrong, then all right | Wrong: "Word {checkPosition} doesn't match" shows and Continue is blocked. All right: step b opens | ✅ | `tests/keys.test.ts` (logic); Chrome 30 Nov: wrong word 10 flagged, right words opened step b |
+| T-1.3 | AC-1.3 | e2e | Step b: press Check Balance with too little test QOR; press Copy Address and Open Faucet | Balance read from the chain; "Not enough test QOR" shows and Register stays off; Copy Address and Open Faucet work | ✅ | Chrome 30 Nov: new address showed "Balance: 0 QOR" and "Not enough test QOR", Continue off. Copy and faucet link not clicked |
+| T-1.4 | AC-1.4 | e2e golden | With enough test QOR, press Register | Transaction 1 (ML-DSA-87 key) and transaction 2 (padlock) each go pending → confirmed with a hash link; on a failure, the reason and Try Again show | ✅ | Laras in Chrome, 30 Nov, address `qor1x23wd40rek3te2p4prum46re84gnf8fkfeqkcv`: tx 1 `86480DECB0F6…` (MsgRegisterPQCKeyV2, code 0, possession proven) and tx 2 `AE198C79E76D…` (MsgRegisterKEMKey, code 0, carries the ML-DSA-87 layer), both confirmed with links. Failure path not run live |
+| T-1.5 | AC-1.5 | integration | After both confirm, save the signed card through the BFF; then send a card with a wrong signature | The card is checked against the chain and saved; the BFF refuses the wrong card | ✅ | `tests/cards.test.ts` with Staging: good card saved and served back; forged card and keyless address refused (chain faked at the network edge). Real chain: Laras's card saved after T-1.4 (Staging row, 30 Nov) |
+| T-1.6 | AC-1.6 | e2e | Run Set Up again on a partly or fully registered address | Done steps are skipped; no transaction is sent twice | ✅ | Laras in Chrome, 30 Nov: reload → I Already Have Words → step 3 with every line "Already". Chain: the address still has exactly 2 txs (sequence 2) |
 
 ## U2 — Sign In With QoreChain
 

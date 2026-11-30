@@ -57,7 +57,7 @@ export default function ArmorSteps({ searchParams }: PageProps<"/try/armor">) {
       <ol className="mt-8 border-t border-ink" aria-live="polite">
         {steps.map(([name, text, code, result], i) => (
           <li key={name} className="grid gap-x-10 gap-y-3 border-b border-line py-5 md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
-            <Status state={stateOf(i)} label={`${i + 1}. ${name}`}>
+            <Status state={stateOf(i)} step={i + 1} label={name}>
               {stateOf(i) === "done" ? result : stateOf(i) === "failed" ? null : text}
             </Status>
             <pre className={`overflow-x-auto bg-white p-3 font-mono text-sm ${stateOf(i) === "waiting" ? "text-ink/70" : ""}`}>{code}</pre>

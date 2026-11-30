@@ -1,18 +1,15 @@
 "use client";
 
-import { use, useState } from "react";
+import { useMemo, useState, type FormEvent, type ReactNode } from "react";
 import Button from "@/components/button";
 import Field from "@/components/field";
 import Notice from "@/components/notice";
 import AddressChip from "@/components/address-chip";
 import CopyButton from "@/components/copy-button";
-
-// ponytail: placeholders until P6 makes real words in the browser.
-const words = Array.from({ length: 24 }, (_, i) => `{word${i + 1}}`);
 import Status, { type StepState } from "@/components/status";
-
-// ponytail: faucet address not confirmed yet (QoreChain Dashboard faucet, needs its own sign-in). Set it in P6.
-const FAUCET_URL = "#faucet";
+import { balance, FAUCET_URL, toQor, txUrl, waitForTx } from "@/lib/chain";
+import { firstWrongWord, keysFromWords, makeWords, pickCheckPositions, type Keys } from "@/lib/keys";
+import { NEEDED_UQOR, registerPadlock, registerSigningKey, saveCard, setupStatus, type SetupStatus } from "@/lib/setup";
 
 const steps = [
   ["a", "Make 24 Words"],
@@ -21,11 +18,21 @@ const steps = [
 ] as const;
 type Step = (typeof steps)[number][0];
 
-// S-03 Set Up Keys.
-// Prototype states: ?step=b · ?step=c · ?state=backup-wrong · ?state=low-balance · ?state=tx-failed
-export default function SetUp({ searchParams }: PageProps<"/set-up">) {
-  const { step: startStep, state } = use(searchParams);
-  const [step, setStep] = useState<Step>(startStep === "b" || startStep === "c" ? startStep : "a");
+const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
+
+// S-03 Set Up Keys. Words and keys stay in this page's memory only (NF-3).
+export default function SetUp() {
+  const [step, setStep] = useState<Step>("a");
+  const [keys, setKeys] = useState<Keys>();
+  const [status, setStatus] = useState<SetupStatus>();
+
+  // After step a: skip what's already on chain (AC-1.6). Both transactions done → straight to c.
+  async function start(k: Keys) {
+    const s = await setupStatus(k);
+    setKeys(k);
+    setStatus(s);
+    setStep(s.signingKey && s.padlock ? "c" : "b");
+  }
 
   return (
     <div className="max-w-3xl">
@@ -42,9 +49,9 @@ export default function SetUp({ searchParams }: PageProps<"/set-up">) {
                 {i + 1}. {title}
                 {done && <span className="ms-2 text-sm font-normal text-ink/70">Done</span>}
               </h2>
-              {open && id === "a" && <MakeWords state={state} next={() => setStep("b")} />}
-              {open && id === "b" && <GetQor state={state} next={() => setStep("c")} />}
-              {open && id === "c" && <Register state={state} />}
+              {open && id === "a" && <MakeWords onDone={start} />}
+              {open && id === "b" && keys && <GetQor address={keys.address} next={() => setStep("c")} />}
+              {open && id === "c" && keys && status && <Register keys={keys} status={status} />}
             </li>
           );
         })}
@@ -53,15 +60,72 @@ export default function SetUp({ searchParams }: PageProps<"/set-up">) {
   );
 }
 
-function MakeWords({ state, next }: { state?: string | string[]; next: () => void }) {
-  const [made, setMade] = useState(state === "backup-wrong");
-  const [error, setError] = useState(state === "backup-wrong" ? "Word {checkPosition} doesn't match. Look at your list again." : "");
+function MakeWords({ onDone }: { onDone: (keys: Keys) => Promise<void> }) {
+  const [words, setWords] = useState<string[]>();
+  const [haveWords, setHaveWords] = useState(false);
+  const positions = useMemo(() => (words ? pickCheckPositions() : []), [words]);
+  const keys = useMemo(() => (words ? keysFromWords(words) : undefined), [words]);
+  const [wrong, setWrong] = useState<number>();
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
 
-  if (!made) {
+  async function finish(k: Keys) {
+    setBusy(true);
+    try {
+      await onDone(k);
+    } catch (e) {
+      setError(`Couldn't read your keys from the chain (${errorText(e)}). Check your connection and try again.`);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function checkBackup(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const form = new FormData(e.currentTarget);
+    const answers = Object.fromEntries(positions.map((p) => [p, String(form.get(`word${p}`))]));
+    const bad = firstWrongWord(words!, answers);
+    setWrong(bad);
+    setError("");
+    if (bad) return (e.currentTarget.elements.namedItem(`word${bad}`) as HTMLInputElement).focus();
+    finish(keys!);
+  }
+
+  function useMyWords(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const box = e.currentTarget.elements.namedItem("words") as HTMLTextAreaElement;
+    let k: Keys;
+    try {
+      k = keysFromWords(box.value.trim().toLowerCase().split(/\s+/));
+    } catch {
+      box.focus();
+      return setError("These aren't 24 valid words. Check the spelling and the order.");
+    }
+    setError("");
+    finish(k);
+  }
+
+  if (haveWords) {
+    return (
+      <form className="mt-4 space-y-4" onSubmit={useMyWords}>
+        <p className="text-sm text-pretty text-ink/80">Already made your words? Type them here to finish the steps you haven&apos;t done yet.</p>
+        <Field label="Your 24 Words" name="words" multiline autoComplete="off" autoCapitalize="none" spellCheck={false} hint="In order, with a space between each word." error={error} />
+        <div className="flex flex-wrap items-center gap-4">
+          <Button type="submit" loading={busy}>Continue</Button>
+          <Button variant="link" onClick={() => (setHaveWords(false), setError(""))}>Make New Words Instead</Button>
+        </div>
+      </form>
+    );
+  }
+
+  if (!words || !keys) {
     return (
       <div className="mt-4">
         <p className="text-sm text-pretty text-ink/80">Your words are made in this browser. Nobody else sees them, not even Data Armor.</p>
-        <Button className="mt-4" onClick={() => setMade(true)}>Make My Words</Button>
+        <div className="mt-4 flex flex-wrap items-center gap-4">
+          <Button onClick={() => setWords(makeWords())}>Make My Words</Button>
+          <Button variant="link" onClick={() => setHaveWords(true)}>I Already Have Words</Button>
+        </div>
       </div>
     );
   }
@@ -82,34 +146,50 @@ function MakeWords({ state, next }: { state?: string | string[]; next: () => voi
           Copied words can stay in your clipboard history. Paste them somewhere safe, then copy something else.
         </p>
       </div>
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          setError("");
-          next();
-        }}
-      >
+      <div className="flex flex-wrap items-center gap-3 text-sm">
+        <span className="font-medium">Your Address</span>
+        <AddressChip address={keys.address} />
+      </div>
+      <form onSubmit={checkBackup}>
         <h3 className="text-sm font-bold">Check My Backup</h3>
         <p className="mt-1 text-sm text-ink/80">Type three of your words from your written list.</p>
         <div className="mt-3 grid gap-4 sm:grid-cols-3">
-          <Field label="Word {checkPosition1}" autoComplete="off" error={error} />
-          <Field label="Word {checkPosition2}" autoComplete="off" />
-          <Field label="Word {checkPosition3}" autoComplete="off" />
+          {positions.map((p) => (
+            <Field
+              key={p}
+              label={`Word ${p}`}
+              name={`word${p}`}
+              autoComplete="off"
+              autoCapitalize="none"
+              spellCheck={false}
+              required
+              error={wrong === p ? `Word ${p} doesn't match. Look at your list again.` : undefined}
+            />
+          ))}
         </div>
-        <Button type="submit" className="mt-4">Check My Backup</Button>
+        {error && <div className="mt-4"><Notice tone="error" title="Couldn't read the chain">{error}</Notice></div>}
+        <Button type="submit" className="mt-4" loading={busy}>Check My Backup</Button>
       </form>
     </div>
   );
 }
 
-function GetQor({ state, next }: { state?: string | string[]; next: () => void }) {
-  const [checked, setChecked] = useState(false);
+function GetQor({ address, next }: { address: string; next: () => void }) {
+  const [uqor, setUqor] = useState<bigint>();
+  const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-  const low = state === "low-balance";
+  const low = uqor !== undefined && uqor < NEEDED_UQOR;
 
-  function check() {
+  async function check() {
     setLoading(true);
-    setTimeout(() => (setLoading(false), setChecked(true)), 600);
+    setError("");
+    try {
+      setUqor(await balance(address));
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (
@@ -119,57 +199,93 @@ function GetQor({ state, next }: { state?: string | string[]; next: () => void }
         Copy your address, open the faucet, sign in there, and ask for test QOR.
       </p>
       <div className="flex flex-wrap items-center gap-3">
-        <AddressChip address="{qorAddress}" />
+        <AddressChip address={address} />
         <Button variant="secondary" href={FAUCET_URL}>Open the Faucet</Button>
       </div>
-      <p className="text-sm font-semibold" aria-live="polite">{checked ? <>Balance: {"{balance}"} QOR</> : ""}</p>
-      {checked && low && (
+      <p className="text-sm font-semibold" aria-live="polite">{uqor !== undefined ? `Balance: ${toQor(uqor)} QOR` : ""}</p>
+      {low && (
         <Notice tone="error" title="Not enough test QOR">
-          Registering needs about {"{feeEstimate}"} QOR. Get more from the faucet, then check again. Nothing was sent.
+          Registering needs about {toQor(NEEDED_UQOR)} QOR. Get more from the faucet, then check again. Nothing was sent.
         </Notice>
       )}
+      {error && <Notice tone="error" title="Couldn't read the balance">{error} Try again in a moment.</Notice>}
       <div className="flex flex-wrap items-center gap-4">
         <Button variant="secondary" loading={loading} onClick={check}>Check Balance</Button>
-        <Button disabled={!checked || low} onClick={next}>Continue</Button>
+        <Button disabled={uqor === undefined || low} onClick={next}>Continue</Button>
       </div>
     </div>
   );
 }
 
-function Register({ state }: { state?: string | string[] }) {
-  const [tx, setTx] = useState<[StepState, StepState]>(["waiting", "waiting"]);
-  const failed = state === "tx-failed";
+type Row = { state: StepState; detail?: ReactNode };
+const rows = [
+  { id: "signingKey", label: "Register Signing Key", already: "Already on chain." },
+  { id: "padlock", label: "Register Padlock", already: "Already on chain." },
+  { id: "card", label: "Save Signed Card", already: "Already saved." },
+] as const;
 
-  function register() {
-    setTx(["running", "waiting"]);
-    setTimeout(() => setTx(["done", "running"]), 900);
-    setTimeout(() => setTx(["done", failed ? "failed" : "done"]), 1800);
+const txLink = (hash: string) => (
+  <a className="underline" href={txUrl(hash)} target="_blank" rel="noopener noreferrer">{hash.slice(0, 12)}…</a>
+);
+
+function Register({ keys, status }: { keys: Keys; status: SetupStatus }) {
+  const [state, setState] = useState<Row[]>(() =>
+    rows.map((r) => (status[r.id] ? { state: "done", detail: r.already } : { state: "waiting" })),
+  );
+  const set = (i: number, row: Row) => setState((s) => s.map((old, j) => (j === i ? row : old)));
+
+  async function sendAndConfirm(i: number, send: (k: Keys) => Promise<string>) {
+    set(i, { state: "running", detail: "Signing with your keys and sending." });
+    const hash = await send(keys);
+    set(i, { state: "running", detail: <>Sent: {txLink(hash)}. Waiting for the network to confirm it.</> });
+    await waitForTx(hash);
+    set(i, { state: "done", detail: <>Confirmed: {txLink(hash)}</> });
   }
 
-  const busy = tx.includes("running");
-  const allDone = tx.every((t) => t === "done");
+  async function register() {
+    const work = [
+      () => sendAndConfirm(0, registerSigningKey),
+      () => sendAndConfirm(1, registerPadlock),
+      async () => {
+        set(2, { state: "running", detail: "Signing your card and checking it against the chain." });
+        await saveCard(keys);
+        set(2, { state: "done", detail: "Saved. Others can now lock boxes to you." });
+      },
+    ];
+    for (const [i, run] of work.entries()) {
+      if (state[i].state === "done") continue; // never sent twice (AC-1.6)
+      try {
+        await run();
+      } catch (e) {
+        set(i, { state: "failed", detail: <>The network turned it down: {errorText(e)}. Steps that are done won&apos;t be sent again.</> });
+        return;
+      }
+    }
+  }
+
+  const busy = state.some((r) => r.state === "running");
+  const failed = state.some((r) => r.state === "failed");
+  const allDone = state.every((r) => r.state === "done");
 
   return (
     <div className="mt-4 space-y-5">
-      <p className="text-sm text-pretty text-ink/80">
-        Your padlock goes in the public phone book on the chain, so others can lock boxes to you. Your signed card proves the padlock is yours.
-        That&apos;s two transactions: you sign each one with your keys, and the network confirms it.
-      </p>
-      <div className="space-y-4 border border-line bg-white p-4">
-        <Status state={tx[0]} label="Register Padlock">
-          {tx[0] === "running" && "Sent. Waiting for the network to confirm it."}
-          {tx[0] === "done" && <>Confirmed: <a className="underline" href="#">{"{padlockTxHash}"}</a></>}
-        </Status>
-        <Status state={tx[1]} label="Register Signed Card">
-          {tx[1] === "running" && "Sent. Waiting for the network to confirm it."}
-          {tx[1] === "done" && <>Confirmed: <a className="underline" href="#">{"{cardTxHash}"}</a></>}
-          {tx[1] === "failed" && <>The network turned it down: {"{txError}"}. Your padlock is already registered, so try only this one again.</>}
-        </Status>
+      <div className="space-y-2 text-sm text-pretty text-ink/80">
+        <p>Press Register to put two things in the public phone book on the chain:</p>
+        <ul className="list-disc space-y-1 ps-5">
+          <li>your signing key, so others can check that a box really came from you</li>
+          <li>your padlock, so others can lock boxes that only you can open</li>
+        </ul>
+        <p>Each one costs a tiny test QOR fee, like a delivery fee. Then your signed card is saved. It proves the padlock is yours.</p>
+      </div>
+      <div className="space-y-4 border border-line bg-white p-4" aria-live="polite">
+        {rows.map((r, i) => (
+          <Status key={r.id} state={state[i].state} step={i + 1} label={r.label}>{state[i].detail}</Status>
+        ))}
       </div>
       {allDone ? (
         <Button href="/try">Go to Try It</Button>
       ) : (
-        <Button loading={busy} onClick={register}>{tx[1] === "failed" ? "Try Again" : "Register Both"}</Button>
+        <Button loading={busy} onClick={register}>{failed ? "Try Again" : "Register"}</Button>
       )}
     </div>
   );

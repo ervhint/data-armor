@@ -5,7 +5,7 @@ import Header from "@/components/header";
 const screens: [string, string, [string, string][]][] = [
   ["S-01", "Home", [["/", "Normal"]]],
   ["S-02", "Sign In With QoreChain", [["/sign-in", "Normal"], ["/sign-in?state=wrong-word", "Wrong Word"], ["/sign-in?state=no-padlock", "Padlock Not Registered"]]],
-  ["S-03", "Set Up Keys", [["/set-up", "Step A"], ["/set-up?state=backup-wrong", "Backup Check Wrong"], ["/set-up?step=b", "Step B"], ["/set-up?step=b&state=low-balance", "Not Enough Test QOR"], ["/set-up?step=c", "Step C"], ["/set-up?step=c&state=tx-failed", "Transaction Failed"]]],
+  ["S-03", "Set Up Keys (live, U1)", [["/set-up", "Step A"]]],
   ["S-04", "Fill a Row", [["/try", "Normal"], ["/try?state=no-padlock", "Teammate Has No Padlock"]]],
   ["S-05", "Armor and Save", [["/try/armor", "Normal"], ["/try/armor?state=stamp-failed", "Stamp Failed"], ["/try/armor?state=save-failed", "Save Failed"]]],
   ["S-06", "Two Shelves", [["/try/shelves", "Normal (or Nothing Saved Yet)"]]],

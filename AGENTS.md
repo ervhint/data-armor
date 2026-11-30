@@ -56,7 +56,7 @@ Data Armor: a tool for app builders. It locks their users' data on the device (Q
 - `Field` — `components/field.tsx`: the one text input. `label`, `hint`, `error`, `multiline` (textarea).
 - `Checkbox` — `components/checkbox.tsx`: native checkbox with its label as the click target.
 - `Notice` — `components/notice.tsx`: the one message box for errors, empty states and short help. `tone` info / error, `title`.
-- `Status` — `components/status.tsx`: one step or transaction line: waiting / running / done / failed, with a detail under it.
+- `Status` — `components/status.tsx`: one step or transaction line: waiting / running / done / failed, with a detail under it. Prop `step`: while waiting, a plain step number shows instead of an icon, plus "Waiting" when there is no detail (an empty circle looked clickable, Laras 30 Nov).
 - `AddressChip` — `components/address-chip.tsx`: an address or id with a copy button (uses `CopyButton`).
 - `CopyButton` — `components/copy-button.tsx`: the one copy button. With `label`: a secondary button with text (e.g. Copy Words); without: an icon button. Shows "Copied" for 2 s.
 - `Seal` + `lockedBar` — `components/seal.tsx`: the guilloché rosette (blue unchanged, red and out of line when `changed`) and the striped "locked value" bar.

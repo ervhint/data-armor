@@ -202,10 +202,12 @@ Tests: T-6.1 (unit), T-6.2 (integration), T-6.3 (manual), T-6.4 (manual)
 | D-27 | 30 Nov | Signed cards are stored in Supabase through the BFF and checked against the chain when saved and when used | A card (about 6.7 KB) is too big for the chain; the chain check means a hacked server can't swap one |
 | D-28 | 30 Nov | Faucet: https://dashboard.qorechain.io/faucet. Transaction links go to the REST tx URL until a testnet explorer is found | Faucet from the brief; no public explorer found in P3c |
 | D-29 | 30 Nov | P7: set the Vercel server region to Seoul (`icn1`) before the first deploy. Supabase Staging is in Singapore (`ap-southeast-1`), Prod in Seoul (`ap-northeast-2`) | Supabase picked the cities; the live site's server should sit next to Prod; Laras: "you need to write it ya, so none of us will forget" |
+| D-30 | 30 Nov | Keys use the Ethereum-style key type (`eth_secp256k1`, path m/44'/60'/0'/0/0), not the Cosmos one | Claude's pick in U1: 92 of the last 100 key registrations on testnet use it, as QoreChain wallets do, so the same 24 words give the same address there; both types work on chain |
+| D-31 | 30 Nov | Set Up has "I Already Have Words", so someone whose words are already made can finish the steps not done yet (AC-1.6); Set Up shows 3 lines: Register Signing Key (tx 1), Register Padlock (tx 2), Save Signed Card | Claude's pick in U1, to be confirmed by Laras: keys live only in memory, so a reload or a failed step otherwise means new words |
 
 ## 6. Open questions
 
 - **Supabase org plus Staging and Prod refs** (Laras, before U0: blocks U0).
 - npm account (Laras, before U6 publishes).
 - A testnet explorer for transaction links (fallback in D-28).
-- The QOR denomination and fee for the stamp send (check in U1).
+- ~~The QOR denomination and fee~~ Answered in U1: `uqor` (1 QOR = 1,000,000 uqor), node minimum 0.1 uqor per gas, real txs pay 0.125. In the first real Set Up (T-1.4) the ML-DSA-87 key used ≈299k gas (0.038 QOR) and the padlock ≈268k gas (0.034 QOR); Set Up asks for 0.1 QOR.

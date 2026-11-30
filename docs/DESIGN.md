@@ -93,7 +93,7 @@ Open http://localhost:3000/prototype for every screen and state. The golden path
 
 **Mock data:** one BFF route, `app/api/shelf/route.ts` (GET the shelf, POST save, PATCH Act as Admin), kept in memory. P6 swaps it for the Supabase row; the pages keep calling it. Chain steps (keys, balance, register, stamp) are timers for now; per D-17 they will run in the browser.
 
-**Open for P6:** the faucet address (`FAUCET_URL` in `app/(app)/set-up/page.tsx`, now `#faucet`); the explorer link for tx hashes (no public testnet explorer found in P3c); the code lines on S-05 are drafts of what `armorRow` does inside.
+**Open for P6:** ~~the faucet address~~ (done in U1: `FAUCET_URL` in `lib/chain.ts`); the explorer link for tx hashes (no public testnet explorer found in P3c); the code lines on S-05 are drafts of what `armorRow` does inside.
 
 ## Review log
 
