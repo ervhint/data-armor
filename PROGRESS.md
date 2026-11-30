@@ -1,0 +1,46 @@
+# PROGRESS
+Hackathon: Build Before Q-Day (QoreChain Developer Fest), category Encrypted Apps · Deadline: Thu 3 Dec 2026, 06:59 WIB (2 Dec, 23:59 UTC); target: finish on Wed 2 Dec · Track: web3 · Workflow: HACKATHON-WORKFLOW-V17.md
+Phase: P5 Plan (not started) · Last gate passed: G4 Prototype approved (2026-11-30) · Waiting for user: no, P5 starts in a new chat
+Golden path: docs/PLAN.md §1, steps 1–7 (Laras: "seems alright … I could see and judge later when the app is built")     App: Next.js 16 + Tailwind 4, clickable prototype at http://localhost:3000/prototype (Home is `/`) (dev server: `npm.cmd run dev`, because PowerShell blocks `npm.ps1`); localhost until P7
+Accounts: GitHub https://github.com/ervhint/data-armor (private; first push 30 Nov) · Vercel team `ervhint`, project `data-armor`, address `data-armor.vercel.app` attached (no deploy) · Supabase: Laras sets it up later · Network: testnet `qorechain-diana` only (Laras's rule: never mainnet)
+Awards aimed for: AI-Native (AI usage log in `internal/ai-usage-notes.md`, rule in AGENTS.md)
+Local git: `main`, remote `origin`, `.gitignore` (internal/, data-armor-idea.md, workflow, .env*), `gitleaks` hook works. First commit: the approved prototype, plan and design docs, Apache-2.0 LICENSE (30 Nov).
+
+Decided so far (30 Nov):
+- Category Encrypted Apps.
+- For app builders: lock users' data on the device before it's saved, for any storage.
+- Name stays "Data Armor" ("QoreChain Data Armor" maybe later).
+- The armor does lock + sign + stamp in one step (Q2 = C).
+- Builders get the library plus one small demo app that saves the same locked box to two places, Supabase and a downloaded file (Q3 = B).
+- Round 2 (30 Nov): the demo is a "Try It" page for builders with the code beside each step, and Laras wants it to armor a database row, not only loose data (Q5 = C). Wow moment: a dishonest admin changes one letter in a saved box, and opening shows a red flag, "Changed after {date}"; "same box, two shelves" comes as a step before it (Q6 = B). Builders bring their own keys; Data Armor ships a 24-word helper, used by the demo (Q7 = C). Each user pays their own test fees from the faucet; a builder-paid fee grant is a Should (Q8 = A).
+- Facts checked: padlocks can be registered without QoreX (an app can sign with its own keys); browser calls to the testnet REST/RPC work.
+
+- Round 3 (30 Nov): a row is armored by ticking its secret fields. They go into one box, and the other fields stay readable but are signed (bound to the box), so changing them is caught too (Q9 = C). The demo has two people: you plus one other reader, a demo account with test words (Q10 = B). The dishonest admin is real: an "Act as Admin" button really changes one letter in the Supabase row, on demo data only (Q11 = A). Publish the library on npm as `data-armor` at the end, with Laras's yes and her npm account (Q12 = A).
+
+- Round 4 (30 Nov): Sign In With QoreChain on the Try It page (Q13 = B). Two plain functions, `armorRow` and `openRow`; the Supabase helper is a Should (Q14 = A). Try It uses a fixed example table (Customers: Name, Phone, Note), while the library takes any row and any fields (Q15 = A). Stamp on every save, with the four steps shown live (Q16 = A).
+- Golden path, judging map, MoSCoW, real vs acted, network and decisions D-01 to D-18 are drafted in docs/PLAN.md §1 and §5.
+
+- G1 (30 Nov, 11:10 WIB): Laras passed G1. The golden path is OK for now, to be judged again once the app is built. The Must list is OK. Licence: Apache-2.0.
+
+Open: Supabase org and Staging and Prod refs (Laras, before P6) · npm account (Laras, before publishing) · fee grant support (P5, Should only).
+
+- P2 (30 Nov): FigJam board https://www.figma.com/board/9v00jO8jLhmFjGXO3GN9iR with 22 stories (US-01 to US-22) and 2 page flows. Screen inventory S-01 to S-07 in docs/DESIGN.md. - G2 (30 Nov): Laras: "for P2, is ok". Still open: Try It as one page with panels (A, Claude's pick) or separate pages (B); decided after G3: separate pages (D-20).
+- P3 plan (Laras, 30 Nov): 2 samples, not 3. Sample 01 builds Laras's one design reference exactly (P3a + P3b). Sample 02 is made without a reference (P3d). The workflow's third sample is dropped by Laras's choice.
+
+- P3 (30 Nov, chat `data-armor-P3-01`): app scaffolded (Next.js 16, TypeScript, Tailwind 4, lucide-react). Sample 01 = design reference 01 built exactly, then swapped to Data Armor's content (checklist in docs/DESIGN.md). Sample 02 = no reference, "security printing" direction. Both show S-01 Home and were checked in Chrome at 1366px and 375px.
+- G3 pick (30 Nov): Sample 02 ("security printing"), with rounded buttons (`rounded-md`). `better-interface` findings on Sample 02 fixed. Logo: B "Taped Box" picked, in `components/logo.tsx` and `app/icon.svg`. Try It: separate pages (D-20). P4a deletes Sample 01.
+
+- G3 (30 Nov): Laras: "i think everything is ok right for the P3? im gonna continue P4 in next session". Direction: Sample 02 (`/samples/02`) with rounded buttons, logo B, the "Seal" word inside the rosette, all 8 `better-interface` findings fixed. Colour tokens in `app/globals.css`; shared `Logo` listed in AGENTS.md.
+- P3c research done after G3 (30 Nov): Stripe quickstart, Sigstore Rekor, QoreX wallet docs; notes in docs/DESIGN.md "P3c research". Key facts for P4: the faucet needs its own sign-in on the QoreChain Dashboard, so S-03 copies the address and opens the faucet; a 3-word backup check; a testnet banner. Try It: separate pages (Laras, D-20).
+
+- Fest project page created (30 Nov): https://build.qorechain.io/p/data-armor · tagline "Armor your data. Storage sees boxes, not data." · Encrypted Apps · description and plan filled · kits QoreSeal + QoreSign (TypeScript, Declared) · network features: hybrid ML-DSA-87 tx, PQC key registration, QoreSeal key registry, Sign In With QoreChain · AI-Native ticked · Regional Indonesia. Still to add: GitHub repo (after the first commit with LICENSE, and the repo must be public by the deadline), cover, video, demo link, testnet addresses.
+
+- P4a (30 Nov, chat `data-armor-P4-01`): Sample 02 moved to Home (`/`). Shared components built (list in AGENTS.md). All 7 screens S-01 to S-07 built with their states, plus `/prototype` listing every screen and state. Mock BFF `app/api/shelf/route.ts`. Golden path walked in Chrome at 1366px; every screen at 375px has no sideways scroll; `tsc` and `eslint` clean. Notes, image list and open items in docs/DESIGN.md "P4 All pages".
+- `app/samples/` deleted with Laras's yes (30 Nov).
+
+- P4 after review (30 Nov): Laras's changes: "I'm New Here" on Sign In; header, banner and content in one centred column; Copy Words on Set Up (new shared `CopyButton`). G4 (30 Nov): Laras: "for me all the pages are ok".
+
+- D-21 (30 Nov): built from scratch, no code copied from other projects (Laras: "we create from fresh"). P5 must plan Sign In With QoreChain and padlock registration as fresh units (more build time in P6).
+
+Blockers: none
+Next action: P5 Plan in a new chat `data-armor-P5-01` (Opus 5.5 · high: Laras has no Fable 5.2; §9 says effort high at most): build plan in docs/PLAN.md with `to-tickets` (local Markdown), then the test plan (docs/TESTS.md) by a subagent → G5. Open for P5/P6: faucet address, explorer link, Supabase org + Staging and Prod refs.

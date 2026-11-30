@@ -1,0 +1,36 @@
+@import "tailwindcss";
+
+/* Fonts are loaded in app/layout.tsx: Archivo (text + wide headlines), IBM Plex Mono (code only). */
+@theme inline {
+  --font-sans: var(--font-archivo), sans-serif;
+  --font-mono: var(--font-plex), monospace;
+}
+
+@theme {
+  /* Colours from Sample 02 (picked at G3), named by role */
+  --color-paper: #EEF1F4; /* page background */
+  --color-ink: #14213D; /* text, solid buttons */
+  --color-seal: #1F4FD8; /* verified seal only, never hover */
+  --color-line: #9FB3C8; /* hairlines, borders */
+  --color-changed: #C8102E; /* changed / red flag / errors only */
+}
+
+/* The wide Archivo cut for headlines and the wordmark */
+@utility wide {
+  font-stretch: 125%;
+}
+
+/* Seal inner ring: in line when unchanged; slips out of line (and plays it once) when changed. */
+.seal-ring {
+  transform-origin: 100px 100px;
+  transform: rotate(var(--a));
+}
+.seal-ring.slipped {
+  animation: slip 600ms ease-out forwards;
+}
+@keyframes slip {
+  to { transform: translate(7px, 5px) rotate(calc(var(--a) + 9deg)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .seal-ring.slipped { animation-duration: 1ms; }
+}

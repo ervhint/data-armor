@@ -1,0 +1,12 @@
+HACKATHON-WORKFLOW-*
+DESIGN-REFERENCE-*
+internal/
+data-armor-idea.md
+.env*
+!.env.example
+.vercel
+node_modules/
+/.next/
+*.tsbuildinfo
+next-env.d.ts
+*.pem
