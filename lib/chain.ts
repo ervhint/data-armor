@@ -121,7 +121,8 @@ export async function waitForTx(hash: string, timeoutMs = 60_000) {
     if (ok) {
       const r = body.tx_response;
       if (r.code) throw new Error(refusalReason(r.raw_log));
-      return { hash, height: BigInt(r.height), time: r.timestamp as string, memo: body.tx.body.memo as string };
+      const { memo, messages } = body.tx.body;
+      return { hash, height: BigInt(r.height), time: r.timestamp as string, memo: memo as string, sender: messages[0]?.from_address as string | undefined };
     }
     await new Promise((r) => setTimeout(r, 1500));
   }

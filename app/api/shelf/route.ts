@@ -1,8 +1,11 @@
+import { fingerprintOf, stampMemo, type Armor } from "@/lib/armor";
+import { waitForTx } from "@/lib/chain";
 import type { Shelf } from "@/lib/customers";
+import { readSession } from "@/lib/session";
+import { db } from "@/lib/supabase";
 
-// Mock BFF for the P4 prototype: one saved Customers row, kept in memory.
-// P6 replaces this with the real Supabase row; the pages keep calling the same route.
-// GET = what the shelf holds · POST = save (Armor and Save) · PATCH { changed } = Act as Admin (change one letter) or undo it
+// The shelf BFF. POST = save an armored row in `customers` (U3, real).
+// ponytail: GET and PATCH are still the P4 mock kept in memory; U4 reads the real row, U5 makes Act as Admin real.
 
 const FIELDS = ["name", "phone", "note"];
 
@@ -13,13 +16,37 @@ export function GET() {
   return Response.json(shelf());
 }
 
+const refuse = (error: string, status = 400) => Response.json({ error }, { status });
+const sessionOf = (req: Request) => readSession(req.headers.get("cookie")?.match(/(?:^|;\s*)session=([^;]+)/)?.[1]);
+
+/** Why this row can't be saved, or undefined. The reader's browser checks everything again on opening (U4). */
+async function problem(armor: Armor | undefined, readable: Record<string, unknown>, owner: string) {
+  const strings = (a: unknown) => Array.isArray(a) && a.every((s) => typeof s === "string");
+  if (armor?.v !== 1 || !strings(armor.secret) || !strings(armor.readers) || typeof armor.stamp !== "string") return "This isn't an armored row.";
+  const { secret } = armor;
+  if (!secret.length || !secret.every((f) => FIELDS.includes(f))) return "Tick at least one secret field.";
+  if (JSON.stringify(armor.readable) !== JSON.stringify(FIELDS.filter((f) => !secret.includes(f)).sort())) return "The readable fields don't match.";
+  // I-1: only readable fields may travel in plain text.
+  if (!Object.entries(readable).every(([f, v]) => armor.readable.includes(f) && typeof v === "string")) return "A secret field was sent in plain text.";
+  if (armor.signer !== owner || !armor.readers.includes(owner)) return "The row must be signed by you and readable by you.";
+  if ((await fingerprintOf(armor, readable as Record<string, string>)) !== armor.fingerprint) return "The fingerprint doesn't match the row.";
+  // I-2: a confirmed stamp from the signer, carrying this fingerprint.
+  const stamp = await waitForTx(armor.stamp, 5000).catch(() => undefined);
+  if (stamp?.memo !== stampMemo(armor.fingerprint) || stamp.sender !== owner) return "The stamp on chain doesn't match this row.";
+}
+
 export async function POST(req: Request) {
-  const { secret } = await req.json().catch(() => ({}));
-  if (!Array.isArray(secret) || !secret.length || !secret.every((f) => FIELDS.includes(f))) {
-    return Response.json({ error: "Tick at least one secret field." }, { status: 400 });
-  }
-  g.shelf = { saved: true, changed: false, secret };
-  return Response.json(g.shelf);
+  const owner = sessionOf(req);
+  if (!owner) return refuse("Sign in again to save.", 401);
+  const { armor, ...readable } = (await req.json().catch(() => ({}))) as { armor?: Armor } & Record<string, unknown>;
+  const why = await problem(armor, readable, owner).catch(() => "This isn't an armored row.");
+  if (why) return refuse(why);
+
+  const columns = Object.fromEntries(FIELDS.map((f) => [f, (readable[f] as string | undefined) ?? null]));
+  const { data, error } = await db().from("customers").insert({ owner, readers: armor!.readers, ...columns, armor }).select("id").single();
+  if (error) return refuse("Supabase didn't take the row.", 500);
+  g.shelf = { saved: true, changed: false, secret: armor!.secret }; // keeps the P4 Two Shelves mock in step until U4
+  return Response.json({ id: data.id });
 }
 
 export async function PATCH(req: Request) {

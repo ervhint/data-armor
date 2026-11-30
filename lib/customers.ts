@@ -6,3 +6,9 @@ export const customerFields = [
 ];
 
 export type Shelf = { saved: boolean; changed: boolean; secret: string[] };
+
+/** Why Armor and Save can't run yet ("Can't Armor Yet", AC-3.1); undefined when it can. */
+export function rowProblem(values: Record<string, string>, secret: string[]) {
+  if (!Object.values(values).some((v) => v.trim())) return "Fill in at least one field. There's nothing to armor yet.";
+  if (!secret.length) return "Tick at least one secret field. A row with nothing secret doesn't need a box.";
+}
