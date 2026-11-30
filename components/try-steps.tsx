@@ -13,7 +13,7 @@ const steps = [
 ];
 
 // The one Try It progress bar, plus who is signed in.
-export default function TrySteps() {
+export default function TrySteps({ address }: { address: string }) {
   const path = usePathname();
   const current = steps.findIndex(([href]) => href === path);
 
@@ -34,7 +34,7 @@ export default function TrySteps() {
       </ol>
       <div className="flex min-w-0 items-center gap-2 text-sm">
         <span className="text-ink/70">Signed In</span>
-        <AddressChip address="{qorAddress}" />
+        <AddressChip address={address} />
       </div>
     </div>
   );

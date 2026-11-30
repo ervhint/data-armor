@@ -4,7 +4,7 @@ import Header from "@/components/header";
 // P4 click-through list: every screen, plus its designed states. Removed when the real app is built (P6).
 const screens: [string, string, [string, string][]][] = [
   ["S-01", "Home", [["/", "Normal"]]],
-  ["S-02", "Sign In With QoreChain", [["/sign-in", "Normal"], ["/sign-in?state=wrong-word", "Wrong Word"], ["/sign-in?state=no-padlock", "Padlock Not Registered"]]],
+  ["S-02", "Sign In With QoreChain (live, U2; Try It pages need sign-in)", [["/sign-in", "Normal"]]],
   ["S-03", "Set Up Keys (live, U1)", [["/set-up", "Step A"]]],
   ["S-04", "Fill a Row", [["/try", "Normal"], ["/try?state=no-padlock", "Teammate Has No Padlock"]]],
   ["S-05", "Armor and Save", [["/try/armor", "Normal"], ["/try/armor?state=stamp-failed", "Stamp Failed"], ["/try/armor?state=save-failed", "Save Failed"]]],

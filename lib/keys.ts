@@ -7,10 +7,19 @@ import { deriveSealKeys } from "@qorechain/qoreseal";
 
 export const makeWords = () => generateMnemonic(wordlist, 256).split(" ");
 
+/** What's wrong with a typed word list, in words a person can fix; undefined when it's fine (AC-2.2). */
+export function wordsProblem(words: string[]) {
+  if (words.length !== 24) return `That's ${words.length} word${words.length === 1 ? "" : "s"}. Sign in needs all 24, in order.`;
+  const bad = words.findIndex((w) => !wordlist.includes(w));
+  if (bad >= 0) return `Word ${bad + 1} isn't on the word list. Check its spelling.`;
+  if (!validateMnemonic(words.join(" "), wordlist)) return "These 24 words don't fit together. Check their order.";
+}
+
 /** All keys from 24 words: the classical key (address), ML-DSA-87 (QoreSign), ML-KEM-1024 + X25519 (QoreSeal). */
 export function keysFromWords(words: string[]) {
   const mnemonic = words.join(" ");
-  if (words.length !== 24 || !validateMnemonic(mnemonic, wordlist)) throw new Error("Not a valid list of 24 words.");
+  const problem = wordsProblem(words);
+  if (problem) throw new Error(problem);
   const classical = deriveClassicalKey({ mnemonic, type: "eth_secp256k1" });
   const address = addressFromPublicKey(classical.publicKey, "eth_secp256k1").bech32;
   return { address, classical, pq: deriveCanonicalPqKey({ mnemonic, address }), seal: deriveSealKeys({ mnemonic }) };

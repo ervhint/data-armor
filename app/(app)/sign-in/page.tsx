@@ -1,54 +1,83 @@
 "use client";
 
-import { use, useState } from "react";
+import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Button from "@/components/button";
 import Field from "@/components/field";
 import Notice from "@/components/notice";
+import { keysFromWords, wordsProblem } from "@/lib/keys";
+import { setupStatus } from "@/lib/setup";
+import { signIn } from "@/lib/sign-in";
 
-// S-02 Sign In With QoreChain. Prototype states: ?state=wrong-word · ?state=no-padlock
-export default function SignIn({ searchParams }: PageProps<"/sign-in">) {
-  const { state } = use(searchParams);
+const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
+
+// S-02 Sign In With QoreChain. The words make the keys here, in the browser, and never leave it (NF-3).
+export default function SignIn() {
   const router = useRouter();
-  const [words, setWords] = useState("");
-  const [error, setError] = useState(state === "wrong-word" ? "One word isn't on the word list. Check its spelling." : "");
+  const [error, setError] = useState("");
+  const [failed, setFailed] = useState("");
+  const [noPadlock, setNoPadlock] = useState(false);
   const [loading, setLoading] = useState(false);
 
-  function signIn(e: React.FormEvent) {
+  async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const count = words.trim().split(/\s+/).filter(Boolean).length;
-    if (count !== 24) return setError(`That's ${count} words. Sign in needs all 24, in order.`);
+    const box = e.currentTarget.elements.namedItem("words") as HTMLTextAreaElement;
+    const words = box.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    const problem = wordsProblem(words);
+    setFailed("");
+    setNoPadlock(false);
+    if (problem) {
+      box.focus();
+      return setError(problem); // nothing is sent (AC-2.2)
+    }
     setError("");
     setLoading(true);
-    // ponytail: prototype only. P6 derives the keys from the words here, in the browser.
-    setTimeout(() => router.push("/try"), 600);
+    try {
+      const keys = keysFromWords(words);
+      const status = await setupStatus(keys);
+      if (!status.padlock || !status.card) return setNoPadlock(true); // AC-2.3
+      await signIn(keys);
+      router.push("/try");
+    } catch (e) {
+      setFailed(e instanceof TypeError ? "Couldn't reach the network. Check your connection." : errorText(e));
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (
     <div className="grid gap-12 md:grid-cols-[1fr_20rem]">
-      <form onSubmit={signIn} className="max-w-xl">
+      <form onSubmit={submit} className="max-w-xl">
         <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-balance wide">Sign In With QoreChain</h1>
         <p className="mt-4 text-pretty text-ink/80">
           Type your 24 secret words. They make your keys in this browser and never leave it.
         </p>
 
-        {state === "no-padlock" && (
-          <div className="mt-6">
-            <Notice title="Your padlock isn't registered yet">
-              These words are fine, but nobody can lock a box to you until your padlock is on the chain.{" "}
-              <a href="/set-up?step=c">Register it now</a>.
-            </Notice>
-          </div>
-        )}
+        <div aria-live="polite">
+          {noPadlock && (
+            <div className="mt-6">
+              <Notice title="Padlock Not Registered">
+                These words are fine, but nobody can lock a box to you until your padlock is on the chain.{" "}
+                <a href="/set-up">Register it on Set Up</a> with I Already Have Words.
+              </Notice>
+            </div>
+          )}
+          {failed && (
+            <div className="mt-6">
+              <Notice tone="error" title="Couldn't Sign In">
+                {failed} Press Sign In to try again.
+              </Notice>
+            </div>
+          )}
+        </div>
 
         <Field
           className="mt-8"
           label="Your 24 Words"
+          name="words"
           hint="Separate the words with spaces, in the order you wrote them down."
           error={error}
           multiline
-          value={words}
-          onChange={(e) => setWords(e.target.value)}
           autoComplete="off"
           spellCheck={false}
           autoCapitalize="none"

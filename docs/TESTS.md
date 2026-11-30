@@ -36,11 +36,11 @@ Testnet only (`qorechain-diana`). Never mainnet. Values that change per person o
 
 | ID | Covers | Type | Steps (short) | Expected | Result | Evidence |
 | --- | --- | --- | --- | --- | --- | --- |
-| T-2.1 | AC-2.1 | e2e golden | Sign in with registered words | The browser signs the message, the BFF checks it and sets the session cookie, Fill a Row opens with {qorAddress} shown | | |
-| T-2.2 | AC-2.2 | unit | Sign in with a word not on the list, then with fewer or more than 24 words | An inline error shows; no request is sent | | |
-| T-2.3 | AC-2.3 | e2e | Sign in with valid words that have no padlock on chain | "Padlock not registered" shows with a link to Set Up | | |
-| T-2.4 | AC-2.4 | integration | Send the BFF a sign-in message that was already used, then one with a wrong nonce | Both are refused | | |
-| T-2.5 | AC-2.5 | e2e | Open a Try It page with no keys in memory (new visit, then a reload) | The visitor is sent to Sign In | | |
+| T-2.1 | AC-2.1 | e2e golden | Sign in with registered words | The browser signs the message, the BFF checks it and sets the session cookie, Fill a Row opens with {qorAddress} shown | ✅ | `tests/sign-in.test.ts` with Staging (BFF half): signed in, cookie is HttpOnly and holds the address. Laras in Chrome, 30 Nov: signed in with her words, Fill a Row opened with her address. Staging afterwards: 0 unused nonces (each one used once and deleted) |
+| T-2.2 | AC-2.2 | unit | Sign in with a word not on the list, then with fewer or more than 24 words | An inline error shows; no request is sent | ✅ | `tests/sign-in.test.ts` (23, 25, a word off the list, wrong order); Chrome 30 Nov: "That's 23 words…" and "Word 24 isn't on the word list…" inline, no request in the network log |
+| T-2.3 | AC-2.3 | e2e | Sign in with valid words that have no padlock on chain | "Padlock not registered" shows with a link to Set Up | ✅ | Chrome 30 Nov, throwaway words: "Padlock Not Registered" with a Set Up link; only chain reads and the card lookup ran, no sign-in request |
+| T-2.4 | AC-2.4 | integration | Send the BFF a sign-in message that was already used, then one with a wrong nonce | Both are refused | ✅ | `tests/sign-in.test.ts` with Staging: the same message twice → 401, a nonce the BFF never gave out → 401, an address with no signing key → refused (chain faked at the network edge) |
+| T-2.5 | AC-2.5 | e2e | Open a Try It page with no keys in memory (new visit, then a reload) | The visitor is sent to Sign In | ✅ | Chrome 30 Nov: new visit to `/try` and `/try/armor` → `/sign-in`, no console errors. Laras, 30 Nov: reload after a real sign-in → Sign In |
 
 ## U3 — Armor and Save
 

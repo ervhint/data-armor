@@ -18,6 +18,7 @@ Data Armor: a tool for app builders. It locks their users' data on the device (Q
 - Testnet only: chain id `qorechain-diana`, REST https://api-testnet.qore.host, RPC https://rpc-testnet.qore.host. Never mainnet or real funds (Laras's rule).
 - Repo https://github.com/ervhint/data-armor (public since 30 Nov, Apache-2.0, linked on the fest project page). Local git: branch `main`, remote `origin`, `gitleaks` pre-commit hook in `.git/hooks/pre-commit` (checked 30 Nov).
 - Vercel team `ervhint`, project `data-armor`, address `data-armor.vercel.app` attached and verified (30 Nov). No deploy until P7.
+- **P7 must-do (U2):** add `SESSION_SECRET` (a new long random value, not the local one) to Vercel's environment variables, and run the `sign_in_nonces` migration on Prod with Laras's yes.
 - **P7 must-do (D-29):** before the first Vercel deploy, set the Vercel server (functions) region to Seoul, `icn1`, so the live site sits next to Supabase Prod (Seoul). Vercel's default is the US. Check it in the deploy's settings after deploying.
 - Supabase org `ervhint` (free plan, made by Laras 30 Nov): **Staging** "Data Armor - Staging", ref `jebjiiquunqignkvjwgk`, region `ap-southeast-1` (Singapore), for all of P6 and P7 testing · **Prod** "Data Armor - Prod", ref `hvafgjgrrywubmehrbri`, region `ap-northeast-2` (Seoul), no writes outside P7 and only with Laras's yes. Keys only in gitignored `.env.local`. Supabase MCP access checked 30 Nov (read only).
 
@@ -61,5 +62,5 @@ Data Armor: a tool for app builders. It locks their users' data on the device (Q
 - `CopyButton` — `components/copy-button.tsx`: the one copy button. With `label`: a secondary button with text (e.g. Copy Words); without: an icon button. Shows "Copied" for 2 s.
 - `Seal` + `lockedBar` — `components/seal.tsx`: the guilloché rosette (blue unchanged, red and out of line when `changed`) and the striped "locked value" bar.
 - `Header` — `components/header.tsx`: the one site header (logo, How It Works, Docs, GitHub, Try It).
-- `TrySteps` — `components/try-steps.tsx`: the Try It progress (Fill a Row → Armor and Save → Two Shelves → Open) plus the signed-in address.
+- `TrySteps` — `components/try-steps.tsx`: the Try It progress (Fill a Row → Armor and Save → Two Shelves → Open) plus the signed-in address (prop `address`). Shown by `app/(app)/try/signed-in.tsx`, which sends anyone without keys in memory to Sign In.
 - Not built yet (YAGNI until a page needs one): modal/sheet, toast, skeleton, select. Testnet banner lives in `app/(app)/layout.tsx`.

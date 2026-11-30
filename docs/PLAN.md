@@ -69,7 +69,8 @@ Encrypted Apps "main requirements" (prizes page, 30 Nov) and where we show them:
 **Supabase tables** (written only by the BFF with the service key; RLS on, no anon access; D-26):
 - `cards`: `address` (key), `card` (the signed recipient card, JSON), `created_at`. The BFF saves a card only after checking its signature against the chain keys (D-27). Anyone can read cards through the BFF.
 - `customers`: `id`, `owner` (qor address), `readers` (list of qor addresses), `name`, `phone`, `note` (plain only when not secret; empty when secret), `armor` (JSON: version, secret field names, envelope, signature, signer, fingerprint, stamp tx hash), `created_at`.
-- No sessions table: the session is a signed httpOnly cookie that holds only the address and an expiry. The sign-in nonce sits in a short-lived signed cookie, used once (D-25).
+- No sessions table: the session is a signed httpOnly cookie that holds only the address and an expiry (D-25).
+- `sign_in_nonces`: `nonce` (key), `created_at`. The BFF adds one per sign-in and deletes it when it's used, so a sign-in message works once, within 5 minutes (D-32).
 
 **On chain (QoreChain's, not ours):** the PQC key registry (ML-DSA-87 keys), the KEM key registry (padlocks), and stamp transactions (D-24). No smart contracts.
 
@@ -203,6 +204,7 @@ Tests: T-6.1 (unit), T-6.2 (integration), T-6.3 (manual), T-6.4 (manual)
 | D-28 | 30 Nov | Faucet: https://dashboard.qorechain.io/faucet. Transaction links go to the REST tx URL until a testnet explorer is found | Faucet from the brief; no public explorer found in P3c |
 | D-29 | 30 Nov | P7: set the Vercel server region to Seoul (`icn1`) before the first deploy. Supabase Staging is in Singapore (`ap-southeast-1`), Prod in Seoul (`ap-northeast-2`) | Supabase picked the cities; the live site's server should sit next to Prod; Laras: "you need to write it ya, so none of us will forget" |
 | D-30 | 30 Nov | Keys use the Ethereum-style key type (`eth_secp256k1`, path m/44'/60'/0'/0/0), not the Cosmos one | Claude's pick in U1: 92 of the last 100 key registrations on testnet use it, as QoreChain wallets do, so the same 24 words give the same address there; both types work on chain |
+| D-32 | 30 Nov | Sign-in nonces live in a small Supabase table (`sign_in_nonces`) and are deleted when used, instead of a signed nonce cookie | Claude's pick in U2, to be confirmed by Laras: a cookie can't tell that a message was already used (AC-2.4); the table can. Session secret `SESSION_SECRET` in `.env.local` (Vercel needs it in P7) |
 | D-31 | 30 Nov | Set Up has "I Already Have Words", so someone whose words are already made can finish the steps not done yet (AC-1.6); Set Up shows 3 lines: Register Signing Key (tx 1), Register Padlock (tx 2), Save Signed Card | Claude's pick in U1, to be confirmed by Laras: keys live only in memory, so a reload or a failed step otherwise means new words |
 
 ## 6. Open questions

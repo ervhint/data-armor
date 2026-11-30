@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState, type FormEvent, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
 import Button from "@/components/button";
 import Field from "@/components/field";
 import Notice from "@/components/notice";
@@ -9,6 +10,7 @@ import CopyButton from "@/components/copy-button";
 import Status, { type StepState } from "@/components/status";
 import { balance, FAUCET_URL, toQor, txUrl, waitForTx } from "@/lib/chain";
 import { firstWrongWord, keysFromWords, makeWords, pickCheckPositions, type Keys } from "@/lib/keys";
+import { signIn } from "@/lib/sign-in";
 import { NEEDED_UQOR, registerPadlock, registerSigningKey, saveCard, setupStatus, type SetupStatus } from "@/lib/setup";
 
 const steps = [
@@ -233,6 +235,22 @@ function Register({ keys, status }: { keys: Keys; status: SetupStatus }) {
     rows.map((r) => (status[r.id] ? { state: "done", detail: r.already } : { state: "waiting" })),
   );
   const set = (i: number, row: Row) => setState((s) => s.map((old, j) => (j === i ? row : old)));
+  const router = useRouter();
+  const [entering, setEntering] = useState(false);
+  const [signInError, setSignInError] = useState("");
+
+  // The keys are already in memory, so sign in with them instead of asking for the words again.
+  async function goToTry() {
+    setEntering(true);
+    setSignInError("");
+    try {
+      await signIn(keys);
+      router.push("/try");
+    } catch (e) {
+      setSignInError(`Couldn't sign you in (${errorText(e)}). Press the button again.`);
+      setEntering(false);
+    }
+  }
 
   async function sendAndConfirm(i: number, send: (k: Keys) => Promise<string>) {
     set(i, { state: "running", detail: "Signing with your keys and sending." });
@@ -282,8 +300,9 @@ function Register({ keys, status }: { keys: Keys; status: SetupStatus }) {
           <Status key={r.id} state={state[i].state} step={i + 1} label={r.label}>{state[i].detail}</Status>
         ))}
       </div>
+      {signInError && <Notice tone="error" title="Couldn't Sign In">{signInError}</Notice>}
       {allDone ? (
-        <Button href="/try">Go to Try It</Button>
+        <Button loading={entering} onClick={goToTry}>Go to Try It</Button>
       ) : (
         <Button loading={busy} onClick={register}>{failed ? "Try Again" : "Register"}</Button>
       )}
