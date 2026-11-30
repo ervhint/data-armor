@@ -1,8 +1,8 @@
 # PROGRESS
 Hackathon: Build Before Q-Day (QoreChain Developer Fest), category Encrypted Apps · Deadline: Thu 3 Dec 2026, 06:59 WIB (2 Dec, 23:59 UTC); target: finish on Wed 2 Dec · Track: web3 · Workflow: HACKATHON-WORKFLOW-V17.md
-Phase: P5 Plan (not started) · Last gate passed: G4 Prototype approved (2026-11-30) · Waiting for user: no, P5 starts in a new chat
+Phase: P6 Build (not started) · Last gate passed: G5 Plan approved (2026-11-30; Laras: "I have take a look for plan.md, and i trust you for test.md") · Waiting for user: no (U0 starts in a new chat)
 Golden path: docs/PLAN.md §1, steps 1–7 (Laras: "seems alright … I could see and judge later when the app is built")     App: Next.js 16 + Tailwind 4, clickable prototype at http://localhost:3000/prototype (Home is `/`) (dev server: `npm.cmd run dev`, because PowerShell blocks `npm.ps1`); localhost until P7
-Accounts: GitHub https://github.com/ervhint/data-armor (private; first push 30 Nov) · Vercel team `ervhint`, project `data-armor`, address `data-armor.vercel.app` attached (no deploy) · Supabase: Laras sets it up later · Network: testnet `qorechain-diana` only (Laras's rule: never mainnet)
+Accounts: GitHub https://github.com/ervhint/data-armor (public since 30 Nov; first commit f29c7d0) · Vercel team `ervhint`, project `data-armor`, address `data-armor.vercel.app` attached (no deploy) · Supabase org `ervhint`: Staging ref `jebjiiquunqignkvjwgk` (Singapore) · Prod ref `hvafgjgrrywubmehrbri` (Seoul, untouched until P7) · Network: testnet `qorechain-diana` only (Laras's rule: never mainnet)
 Awards aimed for: AI-Native (AI usage log in `internal/ai-usage-notes.md`, rule in AGENTS.md)
 Local git: `main`, remote `origin`, `.gitignore` (internal/, data-armor-idea.md, workflow, .env*), `gitleaks` hook works. First commit: the approved prototype, plan and design docs, Apache-2.0 LICENSE (30 Nov).
 
@@ -33,7 +33,7 @@ Open: Supabase org and Staging and Prod refs (Laras, before P6) · npm account (
 - G3 (30 Nov): Laras: "i think everything is ok right for the P3? im gonna continue P4 in next session". Direction: Sample 02 (`/samples/02`) with rounded buttons, logo B, the "Seal" word inside the rosette, all 8 `better-interface` findings fixed. Colour tokens in `app/globals.css`; shared `Logo` listed in AGENTS.md.
 - P3c research done after G3 (30 Nov): Stripe quickstart, Sigstore Rekor, QoreX wallet docs; notes in docs/DESIGN.md "P3c research". Key facts for P4: the faucet needs its own sign-in on the QoreChain Dashboard, so S-03 copies the address and opens the faucet; a 3-word backup check; a testnet banner. Try It: separate pages (Laras, D-20).
 
-- Fest project page created (30 Nov): https://build.qorechain.io/p/data-armor · tagline "Armor your data. Storage sees boxes, not data." · Encrypted Apps · description and plan filled · kits QoreSeal + QoreSign (TypeScript, Declared) · network features: hybrid ML-DSA-87 tx, PQC key registration, QoreSeal key registry, Sign In With QoreChain · AI-Native ticked · Regional Indonesia. Still to add: GitHub repo (after the first commit with LICENSE, and the repo must be public by the deadline), cover, video, demo link, testnet addresses.
+- Fest project page created (30 Nov): https://build.qorechain.io/p/data-armor · tagline "Armor your data. Storage sees boxes, not data." · Encrypted Apps · description and plan filled · kits QoreSeal + QoreSign (TypeScript, Declared) · network features: hybrid ML-DSA-87 tx, PQC key registration, QoreSeal key registry, Sign In With QoreChain · AI-Native ticked · Regional Indonesia. GitHub repo linked (30 Nov). The "How it's made" line about reusing another project's code was replaced with "Key registration and Sign In With QoreChain are written from scratch for Data Armor." (D-21). Still to add: cover, video, demo link, testnet addresses. Kits show "Declared" until the repo's dependency files use them (P6).
 
 - P4a (30 Nov, chat `data-armor-P4-01`): Sample 02 moved to Home (`/`). Shared components built (list in AGENTS.md). All 7 screens S-01 to S-07 built with their states, plus `/prototype` listing every screen and state. Mock BFF `app/api/shelf/route.ts`. Golden path walked in Chrome at 1366px; every screen at 375px has no sideways scroll; `tsc` and `eslint` clean. Notes, image list and open items in docs/DESIGN.md "P4 All pages".
 - `app/samples/` deleted with Laras's yes (30 Nov).
@@ -42,5 +42,18 @@ Open: Supabase org and Staging and Prod refs (Laras, before P6) · npm account (
 
 - D-21 (30 Nov): built from scratch, no code copied from other projects (Laras: "we create from fresh"). P5 must plan Sign In With QoreChain and padlock registration as fresh units (more build time in P6).
 
-Blockers: none
-Next action: P5 Plan in a new chat `data-armor-P5-01` (Opus 5.5 · high: Laras has no Fable 5.2; §9 says effort high at most): build plan in docs/PLAN.md with `to-tickets` (local Markdown), then the test plan (docs/TESTS.md) by a subagent → G5. Open for P5/P6: faucet address, explorer link, Supabase org + Staging and Prod refs.
+- P5 (30 Nov, chat `data-armor-P5-01`): build plan in docs/PLAN.md §2–§6 (7 units, D-22: Laras merged 9 → 7). D-23 (Laras): no demo teammate account; readers are the signed-in person plus any added addresses; a second reader is a real second account; anyone can try everything alone. D-24 stamp = send to yourself with the fingerprint in the memo (Claude's pick). Test plan docs/TESTS.md (Sonnet subagent). Faucet: https://dashboard.qorechain.io/faucet (D-28).
+
+| Build phase | Unit | Status | Tests | Notes |
+| --- | --- | --- | --- | --- |
+| A. Setup | U0 Skeleton and tests | todo | — | Staging ready; Supabase MCP connected |
+| B. Your keys | U1 Keys and setup | todo | — | |
+| B. Your keys | U2 Sign In With QoreChain | todo | — | |
+| C. Armor and open | U3 Armor and Save | todo | — | |
+| C. Armor and open | U4 Two Shelves and Open | todo | — | |
+| D. Wow and ship | U5 Second reader and Act as Admin | todo | — | |
+| D. Wow and ship | U6 npm package | todo | — | publish needs Laras's yes |
+
+Blockers: none. In U0, Laras pastes the Staging keys into `.env.local` herself.
+Supabase region (Laras, 30 Nov): Asia-Pacific for Staging and Prod (Supabase picks the exact place). Real regions (read 30 Nov): Staging Singapore, Prod Seoul. **P7 must-do (D-29): set the Vercel server region to Seoul (`icn1`) before the first deploy**, to sit next to Prod.
+Next action: U0 in a new chat `data-armor-P6-U0` (Sonnet 5.5 · medium). Open: npm account (before U6 publishes), testnet explorer, QOR denom for the stamp (U1).

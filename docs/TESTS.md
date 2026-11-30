@@ -1,0 +1,115 @@
+# Data Armor — Test Plan
+
+This file is the test plan, written from the acceptance criteria (AC) in `docs/PLAN.md` §4, plus the non-functional items (NF) in §2 and the invariants (I) in §3. Results are filled in during the P6 unit reports and in P7. Every row has the same ID as in PLAN.md, and "Covers" points to the matching AC.
+
+**Where tests run**
+- `npm test` is Vitest, run on localhost against Supabase Staging and the `qorechain-diana` testnet.
+- e2e tests run with Claude in Chrome on localhost, at 1440px and at 375px.
+- GitHub Actions re-runs `npm test` on every push to `main`.
+
+**Result key:** ✅ passed · ❌ failed · ⏭ skipped · blank = not run yet.
+
+Testnet only (`qorechain-diana`). Never mainnet. Values that change per person or moment are written as {placeholders}.
+
+## U0 — Skeleton and Tests
+
+| ID | Covers | Type | Steps (short) | Expected | Result | Evidence |
+| --- | --- | --- | --- | --- | --- | --- |
+| T-0.1 | AC-0.1 | unit | Run `npm test` on localhost | The Vitest suite runs and passes | | |
+| T-0.2 | AC-0.2 | CI run | Push to `main`; open the GitHub Actions run | The same suite runs in one job, with npm caching and cancel-in-progress | | |
+| T-0.3 | AC-0.3 | manual | Read `.env.example`; run `git check-ignore .env.local` | Every variable name is listed with no values; `.env.local` is ignored | | |
+| T-0.4 | AC-0.4 | unit | Smoke test: seal a sample row with generated keys, then open it | The row comes back unchanged | | |
+| T-0.5 | AC-0.5 | integration | Connect to Supabase with the server key | The test reaches Staging | | |
+
+## U1 — Keys and Setup
+
+| ID | Covers | Type | Steps (short) | Expected | Result | Evidence |
+| --- | --- | --- | --- | --- | --- | --- |
+| T-1.1 | AC-1.1 | unit | Press Make 24 Words on Set Up; check network and storage | 24 valid words and {qorAddress} show; nothing is stored or sent | | |
+| T-1.2 | AC-1.2 | e2e | Backup check asks for 3 words; enter one wrong, then all right | Wrong: "Word {checkPosition} doesn't match" shows and Continue is blocked. All right: step b opens | | |
+| T-1.3 | AC-1.3 | e2e | Step b: press Check Balance with too little test QOR; press Copy Address and Open Faucet | Balance read from the chain; "Not enough test QOR" shows and Register stays off; Copy Address and Open Faucet work | | |
+| T-1.4 | AC-1.4 | e2e golden | With enough test QOR, press Register | Transaction 1 (ML-DSA-87 key) and transaction 2 (padlock) each go pending → confirmed with a hash link; on a failure, the reason and Try Again show | | |
+| T-1.5 | AC-1.5 | integration | After both confirm, save the signed card through the BFF; then send a card with a wrong signature | The card is checked against the chain and saved; the BFF refuses the wrong card | | |
+| T-1.6 | AC-1.6 | e2e | Run Set Up again on a partly or fully registered address | Done steps are skipped; no transaction is sent twice | | |
+
+## U2 — Sign In With QoreChain
+
+| ID | Covers | Type | Steps (short) | Expected | Result | Evidence |
+| --- | --- | --- | --- | --- | --- | --- |
+| T-2.1 | AC-2.1 | e2e golden | Sign in with registered words | The browser signs the message, the BFF checks it and sets the session cookie, Fill a Row opens with {qorAddress} shown | | |
+| T-2.2 | AC-2.2 | unit | Sign in with a word not on the list, then with fewer or more than 24 words | An inline error shows; no request is sent | | |
+| T-2.3 | AC-2.3 | e2e | Sign in with valid words that have no padlock on chain | "Padlock not registered" shows with a link to Set Up | | |
+| T-2.4 | AC-2.4 | integration | Send the BFF a sign-in message that was already used, then one with a wrong nonce | Both are refused | | |
+| T-2.5 | AC-2.5 | e2e | Open a Try It page with no keys in memory (new visit, then a reload) | The visitor is sent to Sign In | | |
+
+## U3 — Armor and Save
+
+| ID | Covers | Type | Steps (short) | Expected | Result | Evidence |
+| --- | --- | --- | --- | --- | --- | --- |
+| T-3.1 | AC-3.1 | unit | Open Fill a Row; tick no secret field; press Armor and Save | Readers show "You ({qorAddress})" plus an optional Add a Reader field; with no secret field ticked it is refused ("Can't Armor Yet") | | |
+| T-3.2 | AC-3.2 | unit | Add a reader address with no padlock, then one whose card fails the chain check | "{qorAddress} has no padlock yet" shows inline; they can't continue | | |
+| T-3.3 | AC-3.3 | e2e golden | Fill the row, tick the secret fields, press Armor and Save | Lock → Sign → Stamp → Save run one by one, each with its line of code and status; then Two Shelves opens | | |
+| T-3.4 | AC-3.4 | unit | Armor a row for two readers; inspect the result | One box locked with ML-KEM-1024 + X25519 to each reader's padlock from the chain; readable fields bound to the box; ML-DSA-87 signs both | | |
+| T-3.5 | AC-3.5 | e2e, testnet | Armor and Save; look up the stamp transaction on testnet | One stamp transaction from the visitor's address, memo holds the fingerprint, confirmed, hash kept | | |
+| T-3.6 | AC-3.6 | integration | After the stamp confirms, the BFF saves the row; inspect the request body and the `customers` row | Row saved in `customers`, owned by the session address; no plain secret value in the request or the row | | |
+| T-3.7 | AC-3.7 | e2e | Make the stamp fail (not enough test QOR), then make the save fail | Stamp: the step shows failed with Get Test QOR and Try Again. Save: Try Again saves without stamping again | | |
+
+## U4 — Two Shelves and Open
+
+| ID | Covers | Type | Steps (short) | Expected | Result | Evidence |
+| --- | --- | --- | --- | --- | --- | --- |
+| T-4.1 | AC-4.1 | e2e | Open Two Shelves after a save; also check loading, empty and error states | Latest row from Supabase: readable fields, a locked bar per secret field, the fingerprint. States: loading, "Nothing saved yet", load error | | |
+| T-4.2 | AC-4.2 | e2e | Press Download on Two Shelves | The same stored row saves as a `.json` file with the same fingerprint as Supabase | | |
+| T-4.3 | AC-4.3 | e2e golden | A reader opens the row from Supabase | Box opens in the browser; signature checked against the signer's key on chain; stamp memo matches; "Unchanged since {date}" with every field, the signer and the stamp link | | |
+| T-4.4 | AC-4.4 | e2e | Pick the downloaded file with Open From File | The same result shows | | |
+| T-4.5 | AC-4.5 | e2e | Someone who is not a reader opens the file | "You're not a reader of this box" shows; the readable fields are still visible | | |
+| T-4.6 | AC-4.6 | unit | Open copies where one part changed: a readable field, the box, the signature, the fingerprint (one test each) | Red flag "Changed after {date}" each time, with the changed field marked when known | | |
+
+## U5 — Second Reader and Act as Admin
+
+| ID | Covers | Type | Steps (short) | Expected | Result | Evidence |
+| --- | --- | --- | --- | --- | --- | --- |
+| T-5.1 | AC-5.1 | e2e, two windows | Lock a row for you and a second address; the second account signs in with its own words in another window and opens Two Shelves | It sees the box and opens it: "Unchanged since {date}", opened by `{qorAddress}` | | |
+| T-5.2 | AC-5.2 | integration | Call Act as Admin on your own row, then on another owner's row | Own row: the BFF changes one letter. Another owner's row: refused, row untouched | | |
+| T-5.3 | AC-5.3 | e2e golden | Press Act as Admin; open from Supabase; open the downloaded file | Two Shelves shows the change and Undo; Supabase opens with the red flag "Changed after {date}"; the file still shows "Unchanged" | | |
+| T-5.4 | AC-5.4 | e2e | After the change, press Undo; open from Supabase | The letter comes back; opening shows "Unchanged" again | | |
+| T-5.5 | AC-5.5 | e2e | Open Two Shelves after saving a row | There is no "Open as Teammate" or "Open as a Stranger" button | | |
+
+## U6 — npm Package data-armor
+
+| ID | Covers | Type | Steps (short) | Expected | Result | Evidence |
+| --- | --- | --- | --- | --- | --- | --- |
+| T-6.1 | AC-6.1 | unit | Build the library; check its exports and types | `data-armor` exports `armorRow`, `openRow`, the 24-word helper and padlock registration, with types | | |
+| T-6.2 | AC-6.2 | integration | Run `npm pack`; in a fresh scratch project install it and run `armorRow` → `openRow` on a sample row | The row comes back | | |
+| T-6.3 | AC-6.3 | manual | Read the package README | It has install, a short example, honest limits and credits (QoreSeal, QoreSign, the official workshop example) | | |
+| T-6.4 | AC-6.4 | manual | Laras says yes; publish to npm with Laras's npm account | The package is on npm; nothing was published before the yes | | |
+
+## Non-Functional and Invariants
+
+| ID | Covers | Type | Steps (short) | Expected | Result | Evidence |
+| --- | --- | --- | --- | --- | --- | --- |
+| T-NF-1 | NF-1 | e2e | Walk the golden path at 1440px and at 375px; check for sideways scroll on every page | The golden path works at both widths; no sideways scroll | | |
+| T-NF-2 | NF-2 | integration | Armor and Save a row; read every BFF request body and the stored Supabase row; search for the plain secret values | No request and no row holds a plain secret value | | |
+| T-NF-3 | NF-3 | e2e | After sign-in, check localStorage, sessionStorage, cookies, console logs and request bodies for the 24 words or private keys; then reload | None found; after a reload the visitor must sign in again | | |
+| T-NF-4 | NF-4 | e2e | Armor and open a row; read the browser network requests | Padlocks, ML-DSA keys and stamps are fetched from the chain by the browser; signed cards are checked against the chain each time they are used | | |
+| T-NF-5 | NF-5 | unit | Time lock + sign of the example row on a laptop; time Armor and Save with the confirmed stamp on testnet | Lock + sign under 1 s; Armor and Save at most 20 s | | |
+| T-NF-6 | NF-6 | unit | Check that the chain id `qorechain-diana` is fixed in the code; try any other chain id | The other chain id is refused | | |
+| T-NF-7 | NF-7 | integration | List the Supabase tables: RLS state and policies; search the client code for the service key; try a read and write with the anon key | RLS on for every table, no anon policies; anon access is denied; the service key appears only in server code | | |
+| T-NF-8 | NF-8 | manual | Run Lighthouse mobile on Home (4G, mid-range phone setting) | Home loads in under 2 s | | |
+| T-I-1 | I-1 | integration | After Armor and Save, query the `customers` row and search for plain secret values | Supabase holds no plain secret field; secret columns are empty | | |
+| T-I-2 | I-2 | integration | For every saved row, look up the stamp transaction on testnet | Each row has a confirmed stamp sent by the row's signer, with a memo equal to the row's fingerprint | | |
+| T-I-3 | I-3 | unit | Open a good row, then copies with a bad signature, a changed readable field, and a missing or wrong stamp | "Unchanged" only when the signature, the field binding and the stamp all check out; anything else is "Changed" or a clear error, never a silent pass | | |
+| T-I-4 | I-4 | e2e | Same checks as T-NF-3, plus a look at server logs and the Supabase rows | The 24 words and private keys exist only in browser memory | | |
+| T-I-5 | I-5 | integration | Lock with a padlock that is not on the chain; use a card whose signature does not match the chain | Locking refuses a padlock not read from the chain; a card that fails the chain check is refused | | |
+
+## Golden Path
+
+The e2e golden tests, in the order of the golden path (PLAN §1, steps 1–7). Run at 1440px, then repeat at 375px.
+
+1. **Sign In and Set Up** (step 1): open Try It, make 24 words, get test QOR, press Register, then sign in. T-1.4, then T-2.1.
+2. **Fill a Row** (step 2): fill Name, Phone and Note, tick the secret fields, check the readers. Covered inside T-3.3.
+3. **Armor and Save** (step 3): press Armor and Save and watch Lock → Sign → Stamp → Save. T-3.3.
+4. **Two Shelves** (step 4): see the Supabase row and the downloaded file with the same fingerprint. Covered by T-3.3 (Two Shelves opens); details in T-4.1 and T-4.2.
+5. **Open** (step 5): open from Supabase and see "Unchanged since {date}". T-4.3. A second reader opens it too: T-5.1.
+6. **Act as Admin** (step 6): change one letter in the Supabase row. T-5.3.
+7. **Open Again** (step 7): the red flag "Changed after {date}" shows; the file still shows "Unchanged". T-5.3 (the wow moment).

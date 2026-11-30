@@ -23,7 +23,7 @@ Full text is on the board, one sticky each. Golden path steps are from docs/PLAN
 | S-03 | Set Up Keys, 3 steps: a) Make 24 Words, b) Get Test QOR (faucet, balance), c) Register Padlock and Signed Card (2 transactions: pending → confirmed / failed) | `/set-up` | US-04, US-05, US-11 |
 | S-04 | Try It: Customers row (Name, Phone, Note), secret-field ticks, readers | `/try` | US-12, US-13, US-18 |
 | S-05 | Try It: Armor Steps (Lock → Sign → Stamp → Save, code beside each) | `/try/armor` | US-01, US-03, US-14 |
-| S-06 | Try It: Two Shelves (Supabase row and file, fingerprints, Download, Open, Open as Teammate, Act as Admin) | `/try/shelves` | US-15, US-20, US-21, US-22 |
+| S-06 | Try It: Two Shelves (Supabase row and file, fingerprints, Download, Open, Act as Admin; "Open as Teammate" removed by D-23) | `/try/shelves` | US-15, US-20, US-21, US-22 |
 | S-07 | Try It: Open Result ("Unchanged since {date}" or "Changed after {date}", signature, stamp link) | `/try/open` | US-02, US-16, US-17, US-19 |
 
 States to design in P4 (from the flow): words not valid; not enough test QOR; transaction pending / confirmed / failed with explorer link; no secret field ticked; reader has no valid padlock; stamp failed; not saved; stranger refused; unchanged (green) and changed (red flag).
@@ -115,3 +115,4 @@ Open http://localhost:3000/prototype for every screen and state. The golden path
 - 30 Nov: Laras asked what the Try It table is for; the AI explained it's a fixed example (D-15) and offered one extra sentence (A) or none (B). Laras: "for me all the pages are ok" (taken as B).
 - **30 Nov: G4 passed. Prototype approved** (Laras: "for me all the pages are ok"). Still open: deleting `app/samples/` (needs Laras's yes).
 - 30 Nov: `app/samples/` (Sample 01 and 02) deleted with Laras's yes. P4a done.
+- 30 Nov (P5, D-23): no demo teammate account. Changes planned in P6: S-04 readers become "You ({qorAddress})" plus an optional Add a Reader address field (U3); S-06 loses "Open as Teammate" and "Open as a Stranger" (U5, U4); a stranger is refused when opening a file they aren't a reader of (S-07, U4).

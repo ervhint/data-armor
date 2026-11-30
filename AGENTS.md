@@ -16,9 +16,10 @@ Data Armor: a tool for app builders. It locks their users' data on the device (Q
 
 - Next.js 16 (App Router) + TypeScript + Tailwind 4 + `lucide-react` (chosen in P3). Dev server: `npm.cmd run dev` → http://localhost:3000 (PowerShell blocks `npm.ps1`). Checks: `npx tsc --noEmit`, `npx eslint app components lib`, `npx next build` (all checked 30 Nov). No `npm test` yet (U0 in P6).
 - Testnet only: chain id `qorechain-diana`, REST https://api-testnet.qore.host, RPC https://rpc-testnet.qore.host. Never mainnet or real funds (Laras's rule).
-- Repo https://github.com/ervhint/data-armor (private for now; the fest needs it public with an MIT or Apache-2.0 licence before the project page links it). Local git: branch `main`, remote `origin`, `gitleaks` pre-commit hook in `.git/hooks/pre-commit` (checked 30 Nov).
+- Repo https://github.com/ervhint/data-armor (public since 30 Nov, Apache-2.0, linked on the fest project page). Local git: branch `main`, remote `origin`, `gitleaks` pre-commit hook in `.git/hooks/pre-commit` (checked 30 Nov).
 - Vercel team `ervhint`, project `data-armor`, address `data-armor.vercel.app` attached and verified (30 Nov). No deploy until P7.
-- Supabase: not set up yet; Laras will do it later. Ask for the org and the Staging and Prod refs before P6.
+- **P7 must-do (D-29):** before the first Vercel deploy, set the Vercel server (functions) region to Seoul, `icn1`, so the live site sits next to Supabase Prod (Seoul). Vercel's default is the US. Check it in the deploy's settings after deploying.
+- Supabase org `ervhint` (free plan, made by Laras 30 Nov): **Staging** "Data Armor - Staging", ref `jebjiiquunqignkvjwgk`, region `ap-southeast-1` (Singapore), for all of P6 and P7 testing · **Prod** "Data Armor - Prod", ref `hvafgjgrrywubmehrbri`, region `ap-northeast-2` (Seoul), no writes outside P7 and only with Laras's yes. Keys only in gitignored `.env.local`. Supabase MCP access checked 30 Nov (read only).
 
 ## Rules
 
