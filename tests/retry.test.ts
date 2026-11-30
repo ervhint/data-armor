@@ -19,7 +19,7 @@ beforeAll(() => {
     const u = String(url);
     if (u === "/api/shelf") {
       saves++;
-      return saveWorks ? Response.json({ id: 6 }) : Response.json({ error: "Supabase didn't take the row." }, { status: 500 });
+      return saveWorks ? Response.json({ id: 6 }) : Response.json({ error: "The database didn't take the row." }, { status: 500 });
     }
     if (u.includes("/cosmos/auth/v1beta1/account_info/")) return Response.json({}, { status: 404 }); // never funded
     if (init?.method === "POST") chainWrites++;
@@ -52,7 +52,7 @@ test("the save fails after the stamp; Try Again saves without stamping again", a
   d.stamp = { hash: "AB".repeat(32), height: 7n, time: "{stampTime}", memo: "", sender: me.address }; // as if the stamp confirmed
 
   await armorAndSave(d, me, () => {});
-  expect([nextStep(d), d.failed]).toEqual([3, "Supabase didn't take the row."]);
+  expect([nextStep(d), d.failed]).toEqual([3, "The database didn't take the row."]);
 
   saveWorks = true;
   await armorAndSave(d, me, () => {});

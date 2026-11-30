@@ -1,5 +1,6 @@
 import type { RecipientCard } from "@qorechain/qoreseal";
 import { lockRow, signBox, stampOnChain, type Armor, type Row, type Stored } from "@/lib/armor";
+import { undoneValue, type AdminChange } from "@/lib/customers";
 import type { Keys } from "@/lib/keys";
 
 // The row being armored, kept in browser memory only: a reload drops it with the keys (NF-2, NF-3).
@@ -38,7 +39,7 @@ export async function armorAndSave(d: Draft, keys: Keys, changed: () => void) {
     const stored = { ...d.locked.fields, armor: { ...d.armor, stamp: d.stamp.hash } };
     const res = await fetch("/api/shelf", { method: "POST", body: JSON.stringify(stored) });
     const body = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(body.error ?? "Supabase didn't take the row.");
+    if (!res.ok) throw new Error(body.error ?? "The database didn't take the row.");
     d.id = body.id;
   } catch (e) {
     d.failed = e instanceof TypeError ? "Couldn't reach the network. Check your connection." : e instanceof Error ? e.message : String(e);
@@ -47,3 +48,23 @@ export async function armorAndSave(d: Draft, keys: Keys, changed: () => void) {
     changed();
   }
 }
+
+/** A row as GET /api/shelf gives it: exactly as stored, plus who owns it and what Act as Admin changed (D-35). */
+export type ShelfRow = { id: number; savedAt: string; owner: string; adminChange: AdminChange | null; stored: Stored };
+
+/** The latest row you can read from Supabase, or null when there's none. */
+export async function loadShelf(): Promise<ShelfRow | null> {
+  const res = await fetch("/api/shelf");
+  if (!res.ok) throw new Error("The database didn't answer. Try again.");
+  return (await res.json()).row;
+}
+
+/** Act as Admin: change one letter in your own row, or put it back (AC-5.2, AC-5.4). */
+export async function actAsAdmin(id: number, undo: boolean) {
+  const res = await fetch("/api/shelf", { method: "PATCH", body: JSON.stringify({ id, undo }) });
+  if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error ?? "The database didn't take the change.");
+}
+
+/** The row as it was saved: what a file downloaded before Act as Admin holds. */
+export const asSaved = ({ stored, adminChange: c }: ShelfRow): Stored =>
+  c ? { ...stored, [c.field]: undoneValue(String(stored[c.field] ?? ""), c) } : stored;

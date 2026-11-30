@@ -9,7 +9,7 @@ const screens: [string, string, [string, string][]][] = [
   ["S-04", "Fill a Row (live, U3)", [["/try", "Normal"]]],
   ["S-05", "Armor and Save (live, U3; starts from Fill a Row)", [["/try/armor", "Normal"]]],
   ["S-06", "Two Shelves", [["/try/shelves", "Normal (or Nothing Saved Yet)"]]],
-  ["S-07", "Open Result", [["/try/open?from=supabase", "From Supabase"], ["/try/open?from=file", "From File"]]],
+  ["S-07", "Open Result", [["/try/open?from=database", "From Database"], ["/try/open?from=file", "From File"]]],
 ];
 
 export default function Prototype() {

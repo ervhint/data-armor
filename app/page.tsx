@@ -21,7 +21,7 @@ export default function Home() {
               Storage sees boxes, not data.
             </h1>
             <p className="mt-6 max-w-md text-base leading-relaxed text-pretty text-ink/80">
-              Data Armor is a library for app builders. It locks, signs and stamps each row on your user&apos;s device, before it reaches Supabase, a file or any other storage.
+              Data Armor is a library for app builders. It locks, signs and stamps each row on your user&apos;s device, before it reaches your database, a file or any other storage.
             </p>
             <div className="mt-8 flex flex-wrap items-center gap-4">
               <Button href="/sign-in" className="px-6! py-3!">Try It</Button>

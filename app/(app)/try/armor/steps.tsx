@@ -18,7 +18,7 @@ const steps: [string, string, string, (d: Draft) => React.ReactNode, string][] =
   ["Stamp", "The row's fingerprint goes on QoreChain, with the time.", "const stamp = await stampOnChain(armor, keys)",
     (d) => <>Stamped in block {String(d.stamp?.height)}. <a href={txUrl(d.stamp!.hash)} target="_blank" rel="noreferrer" className="underline underline-offset-4">See the Transaction</a></>,
     "The stamp didn't reach QoreChain, so nothing was saved."],
-  ["Save", "Your own code saves the row. Here our server puts it in Supabase.", 'await supabase.from("customers").insert(stored)',
+  ["Save", "Your own code saves the row, in any database or file. Here our server puts it in a database.", 'await db.insert("customers", stored)',
     (d) => `Saved as row ${d.id}`, "The stamp is on the chain, so Try Again saves the same row without stamping again."],
 ];
 

@@ -8,35 +8,47 @@ import { openRow, type Opened, type Stored } from "@/lib/armor";
 import { txUrl } from "@/lib/chain";
 import { customerFields } from "@/lib/customers";
 import { signedInKeys } from "@/lib/sign-in";
-import { pending } from "../draft";
+import { actAsAdmin, loadShelf, pending, type ShelfRow } from "../draft";
+import OpenFromFile from "../open-from-file";
 
 const errorText = (e: unknown) => (e instanceof TypeError ? "Couldn't reach the network. Check your connection." : e instanceof Error ? e.message : String(e));
 const when = (iso: string) => new Date(iso).toLocaleString("en", { dateStyle: "medium", timeStyle: "short" });
 
-type Result = { opened?: Opened; error?: string }; // neither = nothing to open
+type Result = { opened?: Opened; shelf?: ShelfRow; error?: string }; // no `opened` = nothing to open
 
-/** The row to open: the latest one from Supabase, or the file picked on Two Shelves. null when there's none. */
-async function load(from?: string): Promise<Stored | null> {
-  if (from === "file") return pending.file?.stored ?? null;
-  const res = await fetch("/api/shelf");
-  if (!res.ok) throw new Error("Supabase didn't answer. Try again.");
-  return (await res.json()).row?.stored ?? null;
+/** The row to open: the latest one from the database, Supabase in this demo (with what Act as Admin changed), or the file picked on Two Shelves. */
+async function load(from?: string): Promise<{ stored?: Stored; shelf?: ShelfRow }> {
+  if (from === "file") return { stored: pending.file?.stored };
+  const shelf = (await loadShelf()) ?? undefined;
+  return { stored: shelf?.stored, shelf };
 }
 
-// S-07 Open Result: the sealed fields open in the browser and is checked against the chain (AC-4.3 to AC-4.6). ?from=supabase|file
+// S-07 Open Result: the sealed fields open in the browser and is checked against the chain (AC-4.3 to AC-4.6). ?from=database|file
 export default function OpenResult({ searchParams }: PageProps<"/try/open">) {
   const { from } = use(searchParams);
   const keys = signedInKeys()!; // the layout only renders this page with keys in memory
   const [result, setResult] = useState<Result>();
+  const [tries, setTries] = useState(0);
 
   useEffect(() => {
     load(typeof from === "string" ? from : undefined)
-      .then(async (stored): Promise<Result> => (stored ? { opened: await openRow(stored, keys) } : {}))
+      .then(async ({ stored, shelf }): Promise<Result> => (stored ? { opened: await openRow(stored, keys), shelf } : {}))
       .then(setResult, (e) => setResult({ error: errorText(e) }));
-  }, [from, keys]);
+  }, [from, keys, tries]);
+
+  /** Undo the Act as Admin change, then open the row again (AC-5.4). */
+  async function undo(id: number) {
+    setResult(undefined);
+    try {
+      await actAsAdmin(id, true);
+      setTries(tries + 1);
+    } catch (e) {
+      setResult({ error: errorText(e) });
+    }
+  }
 
   const back = <Button variant="secondary" href="/try/shelves">Back to the Shelves</Button>;
-  const shelfName = from === "file" ? (pending.file?.name ?? "the file") : "Supabase";
+  const shelfName = from === "file" ? (pending.file?.name ?? "the file") : "the database";
 
   if (!result) {
     return (
@@ -81,7 +93,12 @@ export default function OpenResult({ searchParams }: PageProps<"/try/open">) {
       </dd>
     </>
   );
-  const fieldLines = customerFields.map((f) => <OpenedField key={f.id} label={f.label} value={fields[f.id]} />);
+  // Act as Admin knows which letter it changed, so that field is marked (AC-4.6); from the row alone it can't be known.
+  const adminChange = result.shelf?.adminChange;
+  const fieldLines = customerFields.map((f) => (
+    <OpenedField key={f.id} label={f.label} value={fields[f.id]} changed={state === "changed" && f.id === adminChange?.field} />
+  ));
+  const canUndo = !!adminChange && result.shelf?.owner === keys.address;
 
   if (state === "not-reader") {
     return (
@@ -131,21 +148,32 @@ export default function OpenResult({ searchParams }: PageProps<"/try/open">) {
         </dl>
 
         <div className="mt-8 flex flex-wrap items-center gap-4">
-          {back}
-          {!changed && <Button variant="link" href="/try">Armor Another Row</Button>}
+          {changed ? (
+            <>
+              <OpenFromFile variant="primary" />
+              {canUndo && <Button variant="secondary" onClick={() => undo(result.shelf!.id)}>Undo the Change</Button>}
+              {back}
+            </>
+          ) : (
+            <>
+              {back}
+              <Button variant="link" href="/try">Armor Another Row</Button>
+            </>
+          )}
         </div>
       </div>
     </div>
   );
 }
 
-/** A field's value, or the locked bar when it stayed sealed. */
-function OpenedField({ label, value }: { label: string; value?: string }) {
+/** A field's value, or the locked bar when it stayed sealed; marked when Act as Admin changed it. */
+function OpenedField({ label, value, changed }: { label: string; value?: string; changed?: boolean }) {
   return (
     <>
       <dt className="text-ink/70">{label}</dt>
-      <dd className="break-words">
+      <dd className={`break-words ${changed ? "font-semibold text-changed" : ""}`}>
         {value === undefined ? <><span className={`${lockedBar} max-w-36`} /><span className="sr-only">Locked</span></> : value}
+        {changed && <span className="ms-2 font-normal">One letter changed here</span>}
       </dd>
     </>
   );
