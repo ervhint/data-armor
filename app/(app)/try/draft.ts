@@ -1,5 +1,5 @@
 import type { RecipientCard } from "@qorechain/qoreseal";
-import { lockRow, signBox, stampOnChain, type Armor, type Row } from "@/lib/armor";
+import { lockRow, signBox, stampOnChain, type Armor, type Row, type Stored } from "@/lib/armor";
 import type { Keys } from "@/lib/keys";
 
 // The row being armored, kept in browser memory only: a reload drops it with the keys (NF-2, NF-3).
@@ -16,7 +16,8 @@ export type Draft = {
   running?: boolean;
 };
 
-export const pending: { draft?: Draft } = {};
+/** Browser memory between Try It pages: the row being armored, and the file picked with Open From File. */
+export const pending: { draft?: Draft; file?: { name: string; stored: Stored } } = {};
 
 /** Index of the step to run next: 0 Lock, 1 Sign, 2 Stamp, 3 Save, 4 done. */
 export const nextStep = (d: Draft) => (d.id ? 4 : d.stamp ? 3 : d.armor ? 2 : d.locked ? 1 : 0);
@@ -30,11 +31,11 @@ export async function armorAndSave(d: Draft, keys: Keys, changed: () => void) {
   try {
     d.locked ??= await lockRow(d.row, d.secret, d.readers);
     changed();
-    d.armor ??= await signBox(d.locked, d.row, keys);
+    d.armor ??= await signBox(d.locked, keys);
     changed();
     d.stamp ??= await stampOnChain(d.armor, keys);
     changed();
-    const stored = { ...Object.fromEntries(d.armor.readable.map((f) => [f, d.row[f]])), armor: { ...d.armor, stamp: d.stamp.hash } };
+    const stored = { ...d.locked.fields, armor: { ...d.armor, stamp: d.stamp.hash } };
     const res = await fetch("/api/shelf", { method: "POST", body: JSON.stringify(stored) });
     const body = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(body.error ?? "Supabase didn't take the row.");

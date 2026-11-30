@@ -43,7 +43,7 @@ Built exactly from Laras's design reference (P3a), then swapped to Data Armor's 
 - **Idea:** security printing (banknote and certificate line patterns, called guilloché). Their job is to prove a paper wasn't changed, the same job as Data Armor.
 - **Colors:** paper `#EEF1F4`, ink `#14213D`, seal blue `#1F4FD8`, lines `#9FB3C8`, changed red `#C8102E` (only for the changed state).
 - **Fonts:** Archivo (wide 125% cut for headlines, normal for text), IBM Plex Mono only for code.
-- **The one risk:** the hero shows a sealed Customers row with a dense rosette seal. "Act as Admin: Change One Letter" turns it red, slips the inner ring out of line and says "Changed after {date}" (the golden path's wow moment, on the home page).
+- **The one risk:** the hero shows a sealed Customers row with a dense rosette seal. "Act as Admin: Change One Letter" turns it red, cuts it with one straight line (like a torn wax seal) and says "Changed after {date}" (the golden path's wow moment, on the home page).
 - Also shows `npm install data-armor` and the three steps under the one `armorRow` call. Checked in Chrome at 1366 and 375, both states. Respects reduced motion.
 
 ### P3c research (30 Nov, done after G3)
@@ -87,7 +87,7 @@ Open http://localhost:3000/prototype for every screen and state. The golden path
 | S-04 Fill a Row | Logo only |
 | S-05 Armor and Save | Status icons (lucide) |
 | S-06 Two Shelves | Striped "locked" bars (CSS), download icon |
-| S-07 Open Result | Large seal rosette: blue "Seal" (unchanged) or red and out of line (changed) |
+| S-07 Open Result | Large seal rosette: blue "Seal" (unchanged) or red with one straight cut (changed; was "out of line" until 30 Nov, U4) |
 
 **States designed:** words wrong / wrong count (S-02) · padlock not registered (S-02) · backup check wrong (S-03a) · not enough test QOR (S-03b) · transaction pending / confirmed / failed (S-03c) · no secret field ticked, teammate has no padlock (S-04) · each step running / done / stamp failed / save failed, with Try Again (S-05) · loading, nothing saved yet, load error, admin change (S-06) · opening, unchanged, changed, stranger refused, nothing to open (S-07). Prototype states are opened with `?state=…` (listed on `/prototype`).
 
@@ -116,3 +116,4 @@ Open http://localhost:3000/prototype for every screen and state. The golden path
 - **30 Nov: G4 passed. Prototype approved** (Laras: "for me all the pages are ok"). Still open: deleting `app/samples/` (needs Laras's yes).
 - 30 Nov: `app/samples/` (Sample 01 and 02) deleted with Laras's yes. P4a done.
 - 30 Nov (P5, D-23): no demo teammate account. Changes planned in P6: S-04 readers become "You ({qorAddress})" plus an optional Add a Reader address field (U3); S-06 loses "Open as Teammate" and "Open as a Stranger" (U5, U4); a stranger is refused when opening a file they aren't a reader of (S-07, U4).
+- 30 Nov (U4, chat `data-armor-P6-U4-01`): Laras on the red seal: "even the seal picture is uneven". The slipped inner ring looked like a drawing mistake, not a broken seal. Options A (colour only), B (smaller slip), C (even rings plus one straight cut, like a torn wax seal); Laras saw C live and said "Keep C". The cut opens once (500 ms), not at all with reduced motion; the word "Seal" stays in the centre.

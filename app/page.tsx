@@ -4,9 +4,9 @@ import SealCard from "./seal-card";
 
 // armorRow's three steps, in order (a real sequence, so they are numbered).
 const steps = [
-  ["Lock", "The secret fields go into one box, locked with ML-KEM-1024 + X25519 to each reader's padlock."],
-  ["Sign", "The box is signed with ML-DSA-87, and the readable fields are tied to it."],
-  ["Stamp", "The box's fingerprint is stamped on QoreChain, so a later change can be dated."],
+  ["Lock", "Each secret field is sealed in its own column, locked with ML-KEM-1024 + X25519 to each reader's padlock."],
+  ["Sign", "The whole row, sealed and readable fields together, is signed with ML-DSA-87."],
+  ["Stamp", "The row's fingerprint is stamped on QoreChain, so a later change can be dated."],
 ];
 
 // S-01 Home

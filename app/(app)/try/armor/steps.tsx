@@ -11,15 +11,15 @@ import { armorAndSave, nextStep, pending, type Draft } from "../draft";
 
 // Each step: name, what it does, the line of code that does it, what it shows when done, what a failure means.
 const steps: [string, string, string, (d: Draft) => React.ReactNode, string][] = [
-  ["Lock", "Secret fields go into one box, locked to each reader's padlock with ML-KEM-1024 + X25519.", "const locked = await lockRow(row, secret, readers)",
+  ["Lock", "Each secret field is sealed in its own column, locked to each reader's padlock with ML-KEM-1024 + X25519.", "const locked = await lockRow(row, secret, readers)",
     (d) => `Locked to ${d.readers.length} reader${d.readers.length === 1 ? "" : "s"}`, "Nothing was locked or saved."],
-  ["Sign", "The box and the readable fields are signed together with ML-DSA-87.", "const armor = await signBox(locked, row, keys)",
+  ["Sign", "Every column, readable and sealed, is signed together with ML-DSA-87.", "const armor = await signBox(locked, keys)",
     (d) => <>Signed by <span className="font-mono break-all">{d.armor?.signer}</span></>, "Nothing was saved."],
-  ["Stamp", "The box's fingerprint goes on QoreChain, with the time.", "const stamp = await stampOnChain(armor, keys)",
+  ["Stamp", "The row's fingerprint goes on QoreChain, with the time.", "const stamp = await stampOnChain(armor, keys)",
     (d) => <>Stamped in block {String(d.stamp?.height)}. <a href={txUrl(d.stamp!.hash)} target="_blank" rel="noreferrer" className="underline underline-offset-4">See the Transaction</a></>,
     "The stamp didn't reach QoreChain, so nothing was saved."],
   ["Save", "Your own code saves the row. Here our server puts it in Supabase.", 'await supabase.from("customers").insert(stored)',
-    (d) => `Saved as row ${d.id}`, "The stamp is on the chain, so Try Again saves the same box without stamping again."],
+    (d) => `Saved as row ${d.id}`, "The stamp is on the chain, so Try Again saves the same row without stamping again."],
 ];
 
 /** "not enough test QOR" → "Not enough test QOR." */
@@ -45,7 +45,7 @@ export default function ArmorSteps() {
     <div>
       <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-balance wide">Armor and Save</h1>
       <p className="mt-4 max-w-xl text-pretty text-ink/80">
-        All of this runs in your browser. Only the locked box and its fingerprint leave it.
+        All of this runs in your browser. Only the sealed values, the readable fields and the fingerprint leave it.
       </p>
       <pre className="mt-6 overflow-x-auto font-mono text-sm">const stored = await armorRow(row, {"{ secret, readers, keys }"})</pre>
 

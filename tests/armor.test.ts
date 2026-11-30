@@ -28,28 +28,35 @@ beforeAll(() => {
 afterAll(() => vi.unstubAllGlobals());
 
 const row = { name: "{customerName}", phone: "{customerPhone}", note: "{customerNote}" };
-const openAs = (k: Keys, box: string) =>
-  JSON.parse(new TextDecoder().decode(open({ chainId: CHAIN_ID, purpose: "data-armor", envelope: envelopeFromText(box), keys: k.seal })));
+const openAs = (k: Keys, sealed: string) =>
+  new TextDecoder().decode(open({ chainId: CHAIN_ID, purpose: "data-armor", envelope: envelopeFromText(sealed), keys: k.seal }));
 
-// T-3.4: one box locked to each reader's padlock from the chain; readable fields bound to it; ML-DSA-87 signs both.
-test("a row armored for two readers opens for both, and only the secret fields are in the box", async () => {
+// T-3.4: each secret column sealed on its own to each reader's padlock from the chain (D-34); ML-DSA-87 signs every column.
+test("each secret column holds its own sealed value, and both readers open it", async () => {
   const locked = await lockRow(row, ["phone", "note"], [cardOf(me), cardOf(other)]);
   expect(locked.readable).toEqual(["name"]);
   expect(locked.readers).toEqual([me.address, other.address]);
-  expect(locked.box).not.toContain("{customerPhone}");
-  expect(openAs(me, locked.box)).toEqual({ phone: "{customerPhone}", note: "{customerNote}" });
-  expect(openAs(other, locked.box)).toEqual({ phone: "{customerPhone}", note: "{customerNote}" });
+  expect(locked.fields.name).toBe("{customerName}");
+  expect(locked.fields.phone).toMatch(/^qoreseal:/);
+  expect(JSON.stringify(locked.fields)).not.toMatch(/\{customerPhone\}|\{customerNote\}/);
+  for (const k of [me, other]) {
+    expect(openAs(k, locked.fields.phone)).toBe("{customerPhone}");
+    expect(openAs(k, locked.fields.note)).toBe("{customerNote}");
+  }
 });
 
-test("the signature covers the box and the readable fields, with both keys", async () => {
-  const armor = await signBox(await lockRow(row, ["phone"], [cardOf(me)]), row, me);
+test("the signature covers every column, readable and sealed, with both keys", async () => {
+  const locked = await lockRow(row, ["phone", "note"], [cardOf(me)]);
+  const armor = await signBox(locked, me);
   expect(armor.signer).toBe(me.address);
   expect(armor.signature.signatureType).toBe("ml-dsa-87-hybrid");
   expect(armor.fingerprint).toMatch(/^[0-9a-f]{64}$/);
   const check = (r: typeof row) =>
     verifyMessage({ chainId: CHAIN_ID, signer: me.address, data: signedText(armor, r), signature: armor.signature, pqPublicKey: me.pq.publicKey });
-  expect(() => check(row)).not.toThrow();
-  expect(() => check({ ...row, name: "{otherName}" })).toThrow(); // a readable field changed
+  const f = locked.fields as typeof row;
+  expect(() => check(f)).not.toThrow();
+  expect(() => check({ ...f, name: "{otherName}" })).toThrow(); // a readable field changed
+  expect(() => check({ ...f, phone: f.note, note: f.phone })).toThrow(); // two sealed values swapped
 });
 
 // T-3.1 (library half) and I-5.

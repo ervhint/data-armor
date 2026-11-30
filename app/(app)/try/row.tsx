@@ -38,7 +38,7 @@ export default function TryRow() {
     if (problem) return;
     setChecking(true);
     try {
-      // Each reader's card is checked against the chain here, and again when the box is locked (I-5).
+      // Each reader's card is checked against the chain here, and again when the fields are sealed (I-5).
       const mine = await readerCard(address);
       const added = reader.trim();
       let theirs;
@@ -67,7 +67,7 @@ export default function TryRow() {
       <div className="min-w-0">
         <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-balance wide">Armor a Customers Row</h1>
         <p className="mt-4 max-w-xl text-pretty text-ink/80">
-          Tick the fields that must stay secret. They go into one locked box. The other fields stay readable, so your database can still sort and search them, but they&apos;re signed too.
+          Tick the fields that must stay secret. Each one is sealed in its own column. The other fields stay readable, so your database can still sort and search them, but they&apos;re signed too.
         </p>
 
         <fieldset className="mt-8 space-y-5">
@@ -85,7 +85,7 @@ export default function TryRow() {
 
         <fieldset className="mt-10">
           <legend className="text-lg font-bold">Readers</legend>
-          <p className="mt-1 text-sm text-ink/80">Only these people can open the box. Their padlocks come from the chain.</p>
+          <p className="mt-1 text-sm text-ink/80">Only these people can open the sealed fields. Their padlocks come from the chain.</p>
           <div className="mt-3">
             <Checkbox checked disabled>You <span className="font-mono text-ink/70 break-all">({address})</span></Checkbox>
           </div>

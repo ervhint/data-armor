@@ -60,7 +60,17 @@ Data Armor: a tool for app builders. It locks their users' data on the device (Q
 - `Status` — `components/status.tsx`: one step or transaction line: waiting / running / done / failed, with a detail under it. Prop `step`: while waiting, a plain step number shows instead of an icon, plus "Waiting" when there is no detail (an empty circle looked clickable, Laras 30 Nov).
 - `AddressChip` — `components/address-chip.tsx`: an address or id with a copy button (uses `CopyButton`).
 - `CopyButton` — `components/copy-button.tsx`: the one copy button. With `label`: a secondary button with text (e.g. Copy Words); without: an icon button. Shows "Copied" for 2 s.
-- `Seal` + `lockedBar` — `components/seal.tsx`: the guilloché rosette (blue unchanged, red and out of line when `changed`) and the striped "locked value" bar.
+- `Seal` + `lockedBar` — `components/seal.tsx`: the guilloché rosette (blue when unchanged; red with one straight cut through the rings when `changed`) and the striped "locked value" bar.
 - `Header` — `components/header.tsx`: the one site header (logo, How It Works, Docs, GitHub, Try It).
 - `TrySteps` — `components/try-steps.tsx`: the Try It progress (Fill a Row → Armor and Save → Two Shelves → Open) plus the signed-in address (prop `address`). Shown by `app/(app)/try/signed-in.tsx`, which sends anyone without keys in memory to Sign In.
 - Not built yet (YAGNI until a page needs one): modal/sheet, toast, skeleton, select. Testnet banner lives in `app/(app)/layout.tsx`.
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->

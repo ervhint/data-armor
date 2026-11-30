@@ -20,17 +20,15 @@
   font-stretch: 125%;
 }
 
-/* Seal inner ring: in line when unchanged; slips out of line (and plays it once) when changed. */
-.seal-ring {
-  transform-origin: 100px 100px;
-  transform: rotate(var(--a));
+/* Seal cut: when the seal breaks, a cut opens once across the rings. */
+.seal-cut {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: cut 500ms ease-out both;
 }
-.seal-ring.slipped {
-  animation: slip 600ms ease-out forwards;
-}
-@keyframes slip {
-  to { transform: translate(7px, 5px) rotate(calc(var(--a) + 9deg)); }
+@keyframes cut {
+  from { transform: scaleX(0); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .seal-ring.slipped { animation-duration: 1ms; }
+  .seal-cut { animation: none; }
 }

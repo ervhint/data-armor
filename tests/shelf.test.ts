@@ -1,7 +1,7 @@
 import { signRecipientCard } from "@qorechain/qoreseal";
 import { toBase64 } from "@qorechain/qoresign";
 import { afterAll, beforeAll, expect, test, vi } from "vitest";
-import { POST } from "@/app/api/shelf/route";
+import { GET, POST } from "@/app/api/shelf/route";
 import { lockRow, signBox, stampMemo, type Armor } from "@/lib/armor";
 import { CHAIN_ID } from "@/lib/chain";
 import { keysFromWords, makeWords } from "@/lib/keys";
@@ -42,14 +42,16 @@ afterAll(async () => {
   if (hasDb) await db().from("customers").delete().eq("owner", me.address);
 });
 
-async function stored(): Promise<{ name: string; armor: Armor }> {
+async function stored(): Promise<typeof row & { armor: Armor }> {
   const card = signRecipientCard({ chainId: CHAIN_ID, address: me.address, keys: me.seal, classicalKey: me.classical, pqKey: me.pq });
-  const armor = await signBox(await lockRow(row, ["phone", "note"], [card]), row, me);
+  const locked = await lockRow(row, ["phone", "note"], [card]);
+  const armor = await signBox(locked, me);
   memo = stampMemo(armor.fingerprint);
-  return { name: row.name, armor: { ...armor, stamp: STAMP } };
+  return { ...(locked.fields as typeof row), armor: { ...armor, stamp: STAMP } };
 }
 
-const session = () => sessionCookie(me.address).split(";")[0];
+const session = (address = me.address) => sessionCookie(address).split(";")[0];
+const get = (cookie = session()) => GET(new Request("http://localhost/api/shelf", { headers: { cookie } }));
 const post = (body: unknown, cookie = session()) =>
   POST(new Request("http://localhost/api/shelf", { method: "POST", headers: { cookie }, body: JSON.stringify(body) }));
 
@@ -62,7 +64,9 @@ test.skipIf(!hasDb)("a stamped row is saved for the session address, with no pla
   const { id } = await res.json();
 
   const { data } = await db().from("customers").select().eq("id", id).single();
-  expect(data).toMatchObject({ owner: me.address, readers: [me.address], name: "{customerName}", phone: null, note: null });
+  // D-34: each secret column holds its own sealed value, never the plain one.
+  expect(data).toMatchObject({ owner: me.address, readers: [me.address], name: "{customerName}", phone: body.phone, note: body.note });
+  expect(data.phone).toMatch(/^qoreseal:/);
   expect(data.armor.fingerprint).toBe(body.armor.fingerprint);
   expect(JSON.stringify(data)).not.toMatch(/\{customerPhone\}|\{customerNote\}/);
 });
@@ -86,4 +90,26 @@ test("a stamp whose memo isn't this row's fingerprint is refused (I-2)", async (
   memo = stampMemo("00".repeat(32));
   const res = await post(body);
   expect([res.status, (await res.json()).error]).toEqual([400, "The stamp on chain doesn't match this row."]);
+});
+
+// T-4.1 (BFF half): the latest row you can read, exactly as stored, so the file and Supabase share one fingerprint (T-4.2).
+test.skipIf(!hasDb)("GET gives the latest row you can read, as stored, with no plain secret value", async () => {
+  const body = await stored();
+  const { id } = await (await post(body)).json();
+
+  const res = await get();
+  expect(res.status).toBe(200);
+  const { row } = await res.json();
+  expect(row).toMatchObject({ id, stored: body });
+  expect(row.savedAt).toBeTruthy();
+  expect(JSON.stringify(row)).not.toMatch(/\{customerPhone\}|\{customerNote\}/);
+});
+
+test.skipIf(!hasDb)("GET shows nothing to someone who isn't a reader", async () => {
+  const res = await get(session(keysFromWords(makeWords()).address));
+  expect(await res.json()).toEqual({ row: null });
+});
+
+test("GET needs a session", async () => {
+  expect((await get("")).status).toBe(401);
 });

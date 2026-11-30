@@ -1,4 +1,4 @@
--- The Try It example table (PLAN §3, D-15). A secret field's column stays null: its value is only inside `armor.box` (I-1).
+-- The Try It example table (PLAN §3, D-15). A secret field's column holds only its sealed value, `qoreseal:…` (I-1, D-34).
 -- Written and read only by the BFF with the service key (D-26, NF-7).
 create table public.customers (
   id bigint generated always as identity primary key,

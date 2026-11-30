@@ -1,58 +1,71 @@
-import { envelopeToText, seal, type RecipientCard } from "@qorechain/qoreseal";
-import { signMessage, toHex, type MessageSignature } from "@qorechain/qoresign";
+import { envelopeFromText, envelopeToText, open, seal, type RecipientCard } from "@qorechain/qoreseal";
+import { isQoreSignError, signMessage, toHex, type MessageSignature } from "@qorechain/qoresign";
+import { verifyMessageWithChain } from "@qorechain/qoresign/network";
 import { checkCard } from "@/lib/cards";
-import { CHAIN_ID, sendMessage, sendTx, waitForTx } from "@/lib/chain";
+import { CHAIN_ID, REST, sendMessage, sendTx, waitForTx } from "@/lib/chain";
 import type { Keys } from "@/lib/keys";
 
-// armorRow = Lock → Sign → Stamp, on the user's device (PLAN §1). Each step is exported so Try It can show them one by one.
+// armorRow = Lock → Sign → Stamp, and openRow = Check → Open, both on the user's device (PLAN §1). Each step is exported so Try It can show them one by one.
 
 export const PURPOSE = "data-armor";
 export type Row = Record<string, string>;
 
-/** What sits beside the readable fields in storage. Every field but `stamp` is covered by the fingerprint. */
+/** What sits beside the columns in storage (D-34). Every field but `stamp` is covered by the fingerprint. */
 export type Armor = {
-  v: 1;
-  secret: string[]; // field names inside the box
-  readable: string[]; // field names left readable, bound to the box by the signature
-  readers: string[]; // qor addresses the box is locked to
-  box: string; // QoreSeal envelope, "qoreseal:…"
+  v: 2;
+  secret: string[]; // columns that each hold their own sealed value, "qoreseal:…"
+  readable: string[]; // columns left readable
+  readers: string[]; // qor addresses every sealed value is locked to
   signer: string;
-  signature: MessageSignature;
+  signature: MessageSignature; // covers every column, readable and sealed
   fingerprint: string; // hex SHA-256, stamped on chain
   stamp?: string; // stamp tx hash
 };
-type Locked = Pick<Armor, "secret" | "readable" | "readers" | "box">;
+type Meta = Pick<Armor, "secret" | "readable" | "readers">;
+/** Lock's result: the columns as storage will hold them, the secret ones sealed. */
+type Locked = Meta & { fields: Row };
+/** A row as storage holds it (D-34): every column (secret ones sealed) plus `armor`. */
+export type Stored = { armor: Armor } & Record<string, unknown>;
 
-/** The exact text the signer signs: the box, who it's for, and the readable fields' names and values. */
-export const signedText = (a: Locked, row: Row) =>
-  JSON.stringify(["data-armor:v1", a.secret, a.readers, a.readable.map((f) => [f, row[f] ?? ""]), a.box]);
+/** The shape check for an armor coming from storage or a file, before anything trusts it. */
+export function isArmor(a: unknown): a is Armor & { stamp: string } {
+  const x = a as Armor | undefined;
+  const strings = (v: unknown) => Array.isArray(v) && v.every((s) => typeof s === "string");
+  return x?.v === 2 && strings(x.secret) && strings(x.readable) && strings(x.readers)
+    && [x.signer, x.fingerprint, x.stamp].every((s) => typeof s === "string") && typeof x.signature === "object";
+}
+
+/** The exact text the signer signs: who it's for, and every column's name and stored value (sealed ones as sealed). */
+export const signedText = (a: Meta, fields: Row) =>
+  JSON.stringify(["data-armor:v2", a.secret, a.readers, [...a.readable, ...a.secret].map((f) => [f, fields[f] ?? ""])]);
 
 /** SHA-256 of the signed text plus both signatures, so changing any part changes the fingerprint (AC-4.6). */
-export async function fingerprintOf(a: Locked & Pick<Armor, "signer" | "signature">, row: Row) {
-  const all = JSON.stringify([signedText(a, row), a.signer, a.signature.classical.signature, a.signature.pq?.signature ?? ""]);
+export async function fingerprintOf(a: Meta & Pick<Armor, "signer" | "signature">, fields: Row) {
+  const all = JSON.stringify([signedText(a, fields), a.signer, a.signature.classical.signature, a.signature.pq?.signature ?? ""]);
   return toHex(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(all))));
 }
 
-export const stampMemo = (fingerprint: string) => `data-armor:v1:${fingerprint}`;
+export const stampMemo = (fingerprint: string) => `data-armor:v2:${fingerprint}`;
 
-/** Lock: the secret fields go into one box, locked to each reader's padlock after their card is checked on chain (I-5). */
+/** Lock: each secret column is sealed on its own to every reader's padlock, after their card is checked on chain (I-5). */
 export async function lockRow(row: Row, secret: string[], readers: RecipientCard[]): Promise<Locked> {
   if (!secret.length) throw new Error("Tick at least one secret field.");
   const recipients = await Promise.all(readers.map(checkCard));
-  const plaintext = new TextEncoder().encode(JSON.stringify(Object.fromEntries(secret.map((f) => [f, row[f] ?? ""]))));
+  const sealOne = (value: string) =>
+    envelopeToText(seal({ chainId: CHAIN_ID, purpose: PURPOSE, recipients, plaintext: new TextEncoder().encode(value) }));
   return {
     secret,
     readable: Object.keys(row).filter((f) => !secret.includes(f)).sort(),
     readers: readers.map((c) => c.address),
-    box: envelopeToText(seal({ chainId: CHAIN_ID, purpose: PURPOSE, recipients, plaintext })),
+    fields: Object.fromEntries(Object.keys(row).map((f) => [f, secret.includes(f) ? sealOne(row[f] ?? "") : row[f]])),
   };
 }
 
-/** Sign: ML-DSA-87 + the classical key sign the box and the readable fields together. */
-export async function signBox(locked: Locked, row: Row, keys: Keys): Promise<Armor> {
-  const signature = signMessage({ chainId: CHAIN_ID, signer: keys.address, data: signedText(locked, row), classicalKey: keys.classical, pqKey: keys.pq });
-  const signed = { v: 1 as const, ...locked, signer: keys.address, signature };
-  return { ...signed, fingerprint: await fingerprintOf(signed, row) };
+/** Sign: ML-DSA-87 + the classical key sign every column, readable and sealed, together. */
+export async function signBox({ fields, ...meta }: Locked, keys: Keys): Promise<Armor> {
+  const signature = signMessage({ chainId: CHAIN_ID, signer: keys.address, data: signedText(meta, fields), classicalKey: keys.classical, pqKey: keys.pq });
+  const signed = { v: 2 as const, ...meta, signer: keys.address, signature };
+  return { ...signed, fingerprint: await fingerprintOf(signed, fields) };
 }
 
 /** Stamp: send the smallest amount to yourself with the fingerprint in the memo (D-24). Resolves once it's in a block. */
@@ -61,9 +74,53 @@ export async function stampOnChain(armor: Armor, keys: Keys) {
   return waitForTx(hash);
 }
 
-/** The one call an app makes. Returns the row to store: the readable fields plus `armor`, never a secret value. */
+/** The one call an app makes. Returns the row to store: every column (secret ones sealed) plus `armor`, never a plain secret. */
 export async function armorRow(row: Row, { secret, readers, keys }: { secret: string[]; readers: RecipientCard[]; keys: Keys }) {
-  const armor = await signBox(await lockRow(row, secret, readers), row, keys);
+  const locked = await lockRow(row, secret, readers);
+  const armor = await signBox(locked, keys);
   const stamp = await stampOnChain(armor, keys);
-  return { ...Object.fromEntries(armor.readable.map((f) => [f, row[f]])), armor: { ...armor, stamp: stamp.hash } };
+  return { ...locked.fields, armor: { ...armor, stamp: stamp.hash } };
+}
+
+export type Opened = {
+  state: "unchanged" | "changed" | "not-reader";
+  why?: string; // which check failed, when changed
+  fields: Row; // the readable fields, plus the secret ones when they opened
+  signer: string;
+  stamp?: { hash: string; time: string }; // missing when the stamp tx can't be found
+};
+
+// A network that's down is an error to show, never a "Changed" (I-3).
+const offline = (e: unknown) => e instanceof TypeError || isQoreSignError(e, "NETWORK_UNAVAILABLE");
+
+/**
+ * Open a stored row on the reader's device. "Unchanged" only when the signature (against the signer's key on chain),
+ * the fingerprint and the stamp all check out (I-3); then each sealed column opens if it's locked to `keys`.
+ */
+export async function openRow({ armor, ...rest }: Stored, keys: Keys): Promise<Opened> {
+  if (!isArmor(armor)) throw new Error("This isn't an armored row.");
+  const stored: Row = Object.fromEntries([...armor.readable, ...armor.secret].map((f) => [f, String(rest[f] ?? "")]));
+  const readable: Row = Object.fromEntries(armor.readable.map((f) => [f, stored[f]]));
+  const stamp = await waitForTx(armor.stamp, 5000).catch((e) => {
+    if (offline(e)) throw e;
+    return undefined;
+  });
+  const base = { fields: readable, signer: armor.signer, stamp: stamp && { hash: stamp.hash, time: stamp.time } };
+  const changed = (why: string): Opened => ({ state: "changed", why, ...base });
+
+  try {
+    await verifyMessageWithChain({ rest: REST, chainId: CHAIN_ID, signer: armor.signer, data: signedText(armor, stored), signature: armor.signature });
+  } catch (e) {
+    if (offline(e)) throw e;
+    return changed("The signature doesn't match: a field or the signature changed.");
+  }
+  if ((await fingerprintOf(armor, stored)) !== armor.fingerprint) return changed("The fingerprint doesn't match the row.");
+  if (stamp?.memo !== stampMemo(armor.fingerprint) || stamp.sender !== armor.signer) return changed("The stamp on chain doesn't match this row.");
+
+  const openOne = (f: string) => new TextDecoder().decode(open({ chainId: CHAIN_ID, purpose: PURPOSE, envelope: envelopeFromText(stored[f]), keys: keys.seal }));
+  try {
+    return { ...base, state: "unchanged", fields: { ...readable, ...Object.fromEntries(armor.secret.map((f) => [f, openOne(f)])) } };
+  } catch {
+    return { ...base, state: "not-reader" }; // the signature already proved each sealed value is the one signed
+  }
 }

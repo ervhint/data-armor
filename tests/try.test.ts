@@ -9,7 +9,7 @@ import { keysFromWords, makeWords, type Keys } from "@/lib/keys";
 // T-3.1: Armor and Save is refused until there's something to armor.
 test("an empty row or no secret field is refused", () => {
   expect(rowProblem({}, ["phone"])).toBe("Fill in at least one field. There's nothing to armor yet.");
-  expect(rowProblem({ phone: "{customerPhone}" }, [])).toBe("Tick at least one secret field. A row with nothing secret doesn't need a box.");
+  expect(rowProblem({ phone: "{customerPhone}" }, [])).toBe("Tick at least one secret field. A row with nothing secret doesn't need armor.");
   expect(rowProblem({ phone: "{customerPhone}" }, ["phone"])).toBeUndefined();
 });
 
