@@ -9,6 +9,7 @@ import { sessionCookie } from "@/lib/session";
 import { db } from "@/lib/supabase";
 
 const hasDb = !!process.env.SUPABASE_URL && !!process.env.SUPABASE_SERVICE_KEY && !!process.env.SESSION_SECRET;
+process.env.SESSION_SECRET ||= "ci-only-test-secret"; // CI has no .env.local
 const me = keysFromWords(makeWords());
 const row = { name: "{customerName}", phone: "{customerPhone}", note: "{customerNote}" };
 const STAMP = "AB".repeat(32);
