@@ -8,7 +8,7 @@ Data Armor is a library for app builders. It encrypts, signs and stamps each row
 
 - **Live demo:** https://data-armor.vercel.app (Try It and Check a Row)
 - **Video (under 3 min):** {videoUrl}
-- **npm:** `npm install data-armor` ([package README](packages/data-armor/README.md))
+- **npm:** `npm install data-armor` ([on npm](https://www.npmjs.com/package/data-armor), [package README](packages/data-armor/README.md))
 - **Fest page:** https://build.qorechain.io/p/data-armor · Build Before Q-Day, category Encrypted Apps
 - **AI usage:** [AI_USAGE.md](AI_USAGE.md)
 
