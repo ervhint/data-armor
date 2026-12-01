@@ -4,7 +4,7 @@
 
 Data Armor is a library for app builders. It encrypts, signs and stamps each row on your user's device, before the row reaches your database, a file or any other storage. If anyone changes the row later, even one letter, swaps it with another row or puts back an older copy, Data Armor tells you.
 
-{featuredImage}
+![Data Armor: Armor your data. Storage sees boxes, not data.](docs/cover.png)
 
 - **Live demo:** https://data-armor.vercel.app (Try It and Check a Row)
 - **Video (under 3 min):** {videoUrl}
@@ -169,6 +169,7 @@ Vitest, run on every push by GitHub Actions. The chain is faked at the network e
 - **Lost words mean lost data.** There's no recovery yet.
 - **It catches changes, not deletes.** Your database can still delete a row.
 - **Columns your database adds** (like `id` or `created_at`) aren't signed. Check a Row lists them. Use your own row key (`rowKey`) to tie a row to its place.
+- **Anyone can name you as a reader.** Sealing a row to your address needs no yes from you, so in the demo someone else's row can show on your Two Shelves. It opens with their address as the signer. Check `opened.signer` before you trust a row.
 - **"Newest" means newest from the same signer.** If someone else saves a new version under the same row key, the first signer's older version still opens as unchanged. Check `opened.signer`.
 - This is a hackathon build. It had a hackathon review, not an audit. Get a proper audit before real data.
 
