@@ -99,7 +99,7 @@ function Verdict({ result, signedIn }: { result: Result; signedIn: boolean }) {
 
   return (
     <div className="grid gap-8 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-start">
-      <div className={changed ? "text-changed" : "text-seal"}>
+      <div className={`justify-self-center sm:justify-self-auto ${changed ? "text-changed" : "text-seal"}`}>
         <Seal changed={changed} label="Seal" className="w-32 h-32" />
       </div>
       <div className="min-w-0">

@@ -51,7 +51,7 @@ export default function OpenResult({ searchParams }: PageProps<"/try/open">) {
 
   if (!result) {
     return (
-      <div className="flex flex-wrap items-center gap-8">
+      <div className="flex flex-col items-center gap-8 md:flex-row">
         <div className="text-line"><Seal changed={false} className="w-48 h-48 sm:w-64 sm:h-64" /></div>
         <p className="text-sm text-ink/70" aria-live="polite">Opening the sealed fields and checking the signature and stamp…</p>
       </div>
@@ -111,7 +111,7 @@ export default function OpenResult({ searchParams }: PageProps<"/try/open">) {
   const date = stamp ? when(stamp.time) : undefined;
   return (
     <div className="grid gap-12 md:grid-cols-[auto_minmax(0,1fr)] md:items-start">
-      <div className={changed ? "text-changed" : "text-seal"}>
+      <div className={`justify-self-center md:justify-self-auto ${changed ? "text-changed" : "text-seal"}`}>
         <Seal changed={changed} label="Seal" className="w-48 h-48 sm:w-64 sm:h-64" />
       </div>
 

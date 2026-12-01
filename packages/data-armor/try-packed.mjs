@@ -3,7 +3,7 @@
 // Usage (from the repo root): node packages/data-armor/try-packed.mjs
 // It prints a new address; send it test QOR from the faucet, and the run goes on by itself.
 import { execSync } from "node:child_process";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -14,7 +14,8 @@ console.log(`Scratch project: ${dir}`);
 
 run(`npm pack --pack-destination "${dir}"`, pkg);
 writeFileSync(join(dir, "package.json"), JSON.stringify({ name: "scratch", private: true, type: "module" }));
-run("npm install --no-audit --no-fund ./data-armor-0.1.0.tgz typescript@5.9.3", dir);
+const { version } = JSON.parse(readFileSync(join(pkg, "package.json"), "utf8"));
+run(`npm install --no-audit --no-fund ./data-armor-${version}.tgz typescript@5.9.3`, dir);
 
 writeFileSync(
   join(dir, "try.ts"),
