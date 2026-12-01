@@ -3,16 +3,15 @@
 import { use, useEffect, useState } from "react";
 import Button from "@/components/button";
 import Notice from "@/components/notice";
-import Seal, { lockedBar } from "@/components/seal";
+import OpenedField, { StampLine, when } from "@/components/opened-field";
+import Seal from "@/components/seal";
 import { openRow, type Opened, type Stored } from "@/lib/armor";
-import { txUrl } from "@/lib/chain";
 import { customerFields } from "@/lib/customers";
 import { signedInKeys } from "@/lib/sign-in";
 import { actAsAdmin, loadShelf, pending, type ShelfRow } from "../draft";
 import OpenFromFile from "../open-from-file";
 
 const errorText = (e: unknown) => (e instanceof TypeError ? "Couldn't reach the network. Check your connection." : e instanceof Error ? e.message : String(e));
-const when = (iso: string) => new Date(iso).toLocaleString("en", { dateStyle: "medium", timeStyle: "short" });
 
 type Result = { opened?: Opened; shelf?: ShelfRow; error?: string }; // no `opened` = nothing to open
 
@@ -81,18 +80,7 @@ export default function OpenResult({ searchParams }: PageProps<"/try/open">) {
 
   const { state, why, fields, signer, stamp } = result.opened;
   const changed = state === "changed";
-  const stampLine = (
-    <>
-      <dt className="text-ink/70">Stamp</dt>
-      <dd>
-        {stamp ? (
-          <>On chain since {when(stamp.time)}: <a href={txUrl(stamp.hash)} target="_blank" rel="noopener noreferrer" className="font-mono underline break-all">{stamp.hash}</a></>
-        ) : (
-          <span className="font-semibold text-changed">Not found on chain</span>
-        )}
-      </dd>
-    </>
-  );
+  const stampLine = <StampLine stamp={stamp} />;
   // Act as Admin knows which letter it changed, so that field is marked (AC-4.6); from the row alone it can't be known.
   const adminChange = result.shelf?.adminChange;
   const fieldLines = customerFields.map((f) => (
@@ -163,18 +151,5 @@ export default function OpenResult({ searchParams }: PageProps<"/try/open">) {
         </div>
       </div>
     </div>
-  );
-}
-
-/** A field's value, or the locked bar when it stayed sealed; marked when Act as Admin changed it. */
-function OpenedField({ label, value, changed }: { label: string; value?: string; changed?: boolean }) {
-  return (
-    <>
-      <dt className="text-ink/70">{label}</dt>
-      <dd className={`break-words ${changed ? "font-semibold text-changed" : ""}`}>
-        {value === undefined ? <><span className={`${lockedBar} max-w-36`} /><span className="sr-only">Locked</span></> : value}
-        {changed && <span className="ms-2 font-normal">One letter changed here</span>}
-      </dd>
-    </>
   );
 }

@@ -16,8 +16,10 @@ export default function Header() {
         </Link>
         <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
           <Link href="/#how-it-works" className={navLink}>How It Works</Link>
-          <a href={`${REPO}#readme`} className={navLink}>Docs</a>
-          <a href={REPO} className={navLink}>GitHub</a>
+          <Link href="/check" className={navLink}>Check a Row</Link>
+          {/* Docs and GitHub (both open the repo) are hidden on phones so the header stays on 2 lines (1 Dec). */}
+          <a href={`${REPO}#readme`} className={`${navLink} hidden sm:inline`}>Docs</a>
+          <a href={REPO} className={`${navLink} hidden sm:inline`}>GitHub</a>
           <Button href="/sign-in" className="px-4! py-2!">Try It</Button>
         </div>
       </nav>

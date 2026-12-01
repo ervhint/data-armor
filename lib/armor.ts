@@ -96,8 +96,9 @@ const offline = (e: unknown) => e instanceof TypeError || isQoreSignError(e, "NE
 /**
  * Open a stored row on the reader's device. "Unchanged" only when the signature (against the signer's key on chain),
  * the fingerprint and the stamp all check out (I-3); then each sealed column opens if it's locked to `keys`.
+ * With no keys, the row is only checked: sealed columns stay sealed (Check a Row, AC-7.2).
  */
-export async function openRow({ armor, ...rest }: Stored, keys: Keys): Promise<Opened> {
+export async function openRow({ armor, ...rest }: Stored, keys?: Keys): Promise<Opened> {
   if (!isArmor(armor)) throw new Error("This isn't an armored row.");
   const stored: Row = Object.fromEntries([...armor.readable, ...armor.secret].map((f) => [f, String(rest[f] ?? "")]));
   const readable: Row = Object.fromEntries(armor.readable.map((f) => [f, stored[f]]));
@@ -116,6 +117,7 @@ export async function openRow({ armor, ...rest }: Stored, keys: Keys): Promise<O
   }
   if ((await fingerprintOf(armor, stored)) !== armor.fingerprint) return changed("The fingerprint doesn't match the row.");
   if (stamp?.memo !== stampMemo(armor.fingerprint) || stamp.sender !== armor.signer) return changed("The stamp on chain doesn't match this row.");
+  if (!keys) return { ...base, state: "unchanged" };
 
   const openOne = (f: string) => new TextDecoder().decode(open({ chainId: CHAIN_ID, purpose: PURPOSE, envelope: envelopeFromText(stored[f]), keys: keys.seal }));
   try {

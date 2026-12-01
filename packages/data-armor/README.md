@@ -31,7 +31,7 @@ const stored = await armorRow(plan, { secret: ["address", "floorPlan"], readers,
 await db.from("house_plans").insert(stored);
 ```
 
-Nothing is sealed automatically. If a save skips `armorRow`, that row goes in as plain text. So the easiest way is one save function that every part of your app uses:
+You pick the secret columns in your code, per table: your database doesn't mark them. Nothing is sealed automatically. If a save skips `armorRow`, that row goes in as plain text. So the easiest way is one save function that every part of your app uses:
 
 ```ts
 import { armorRow } from "data-armor";
@@ -96,13 +96,18 @@ opened.why;    // when "changed": which check failed
 opened.stamp;  // { hash, time } of the stamp on chain
 ```
 
+Without keys, `openRow(rowFromDb)` only checks the row: the signature, the fingerprint and the stamp. The secret columns stay sealed.
+
 If you want to show the steps one by one, `armorRow` is also split into `lockRow` → `signBox` → `stampOnChain`. To check someone's card against the chain yourself, use `checkCard` (`armorRow` already does it).
 
 ## How to check your data is protected
 
+Four ways:
+
 1. **Look at your database.** Secret columns should hold `qoreseal:…` text, and every row should have an `armor` column. If you can read a secret value there, that row wasn't armored.
 2. **Run `openRow`.** It should say `"unchanged"`. If anything was changed after saving, it says `"changed"` and why.
 3. **Look at the stamp.** `armor.stamp` is a transaction hash on QoreChain testnet. Its memo holds the row's fingerprint, and the block time shows when it was stamped.
+4. **Use the [Check a Row](https://data-armor.vercel.app/check) page.** Paste one row from your database or upload a row file. It runs `openRow` in your browser and shows which columns are sealed, which are readable, who signed and when it was stamped. Nothing is sent to a server or saved.
 
 ## Limits
 

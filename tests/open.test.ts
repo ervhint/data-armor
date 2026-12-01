@@ -58,6 +58,16 @@ test("someone who isn't a reader sees only the readable fields", async () => {
   expect(await openRow(await stored(), stranger)).toMatchObject({ state: "not-reader", fields: { name: row.name } });
 });
 
+// T-7.1: with no keys (Check a Row, signed out), every check still runs; sealed values stay sealed.
+test("with no keys, an unchanged row is checked but its sealed values stay sealed", async () => {
+  expect(await openRow(await stored())).toEqual({ state: "unchanged", fields: { name: row.name }, signer: me.address, stamp: { hash: STAMP, time: "{stampTime}" } });
+});
+
+test("with no keys, a changed row is still caught", async () => {
+  const s = await stored();
+  expect(await openRow({ ...s, name: "{otherName}" })).toMatchObject({ state: "changed", why: "The signature doesn't match: a field or the signature changed." });
+});
+
 // T-4.6: one part changed each time → the red flag, with the stamp's date and the check that caught it.
 const SIG = "The signature doesn't match: a field or the signature changed.";
 type S = Awaited<ReturnType<typeof stored>>;
