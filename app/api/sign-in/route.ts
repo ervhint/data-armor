@@ -12,7 +12,9 @@ const refused = (error: string) => Response.json({ error }, { status: 401 });
 
 export async function GET() {
   const nonce = crypto.randomUUID().replaceAll("-", "");
-  // ponytail: unused nonces stay in the table; add a cleanup job if it ever grows.
+  // Anyone can call this, so expired nonces go on every call and the table holds at most 5 minutes of them.
+  // ponytail: no rate limit; add one (or a stateless signed nonce) if this endpoint is ever flooded.
+  await db().from("sign_in_nonces").delete().lt("created_at", new Date(Date.now() - NONCE_MINUTES * 60_000).toISOString());
   const { error } = await db().from("sign_in_nonces").insert({ nonce });
   if (error) return Response.json({ error: "Couldn't start the sign-in." }, { status: 500 });
   return Response.json({ nonce });

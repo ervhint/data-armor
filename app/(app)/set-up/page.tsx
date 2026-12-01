@@ -170,7 +170,7 @@ function MakeWords({ onDone }: { onDone: (keys: Keys) => Promise<void> }) {
             />
           ))}
         </div>
-        {error && <div className="mt-4"><Notice tone="error" title="Couldn't read the chain">{error}</Notice></div>}
+        {error && <div className="mt-4"><Notice tone="error" title="Couldn't Read the Chain">{error}</Notice></div>}
         <Button type="submit" className="mt-4" loading={busy}>Check My Backup</Button>
       </form>
     </div>
@@ -211,7 +211,7 @@ function GetQor({ address, next }: { address: string; next: () => void }) {
           Registering needs about {toQor(NEEDED_UQOR)} QOR. Get more from the faucet, then check again. Nothing was sent.
         </Notice>
       )}
-      {error && <Notice tone="error" title="Couldn't read the balance">{error} Try again in a moment.</Notice>}
+      {error && <Notice tone="error" title="Couldn't Read the Balance">{error} Try again in a moment.</Notice>}
       <div className="flex flex-wrap items-center gap-4">
         <Button variant="secondary" loading={loading} onClick={check}>Check Balance</Button>
         <Button disabled={uqor === undefined || low} onClick={next}>Continue</Button>

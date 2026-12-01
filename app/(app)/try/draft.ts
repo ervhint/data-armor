@@ -7,6 +7,7 @@ import type { Keys } from "@/lib/keys";
 // Each step's result is kept, so Try Again starts at the step that failed and never stamps twice (AC-3.7).
 export type Draft = {
   row: Row;
+  rowKey: string; // picked here, before saving (D-39)
   secret: string[];
   readers: RecipientCard[];
   locked?: Awaited<ReturnType<typeof lockRow>>;
@@ -30,7 +31,7 @@ export async function armorAndSave(d: Draft, keys: Keys, changed: () => void) {
   d.failed = undefined;
   changed();
   try {
-    d.locked ??= await lockRow(d.row, d.secret, d.readers);
+    d.locked ??= await lockRow(d.row, d.secret, d.readers, d.rowKey);
     changed();
     d.armor ??= await signBox(d.locked, keys);
     changed();

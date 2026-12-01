@@ -11,7 +11,7 @@ import { armorAndSave, nextStep, pending, type Draft } from "../draft";
 
 // Each step: name, what it does, the line of code that does it, what it shows when done, what a failure means.
 const steps: [string, string, string, (d: Draft) => React.ReactNode, string][] = [
-  ["Lock", "Each secret field is sealed in its own column, locked to each reader's padlock with ML-KEM-1024 + X25519.", "const locked = await lockRow(row, secret, readers)",
+  ["Lock", "Each secret field is sealed in its own column, locked to each reader's padlock with ML-KEM-1024 + X25519.", "const locked = await lockRow(row, secret, readers, rowKey)",
     (d) => `Locked to ${d.readers.length} reader${d.readers.length === 1 ? "" : "s"}`, "Nothing was locked or saved."],
   ["Sign", "Every column, readable and sealed, is signed together with ML-DSA-87.", "const armor = await signBox(locked, keys)",
     (d) => <>Signed by <span className="font-mono break-all">{d.armor?.signer}</span></>, "Nothing was saved."],
@@ -47,7 +47,7 @@ export default function ArmorSteps() {
       <p className="mt-4 max-w-xl text-pretty text-ink/80">
         All of this runs in your browser. Only the sealed values, the readable fields and the fingerprint leave it.
       </p>
-      <pre className="mt-6 overflow-x-auto font-mono text-sm">const stored = await armorRow(row, {"{ secret, readers, keys }"})</pre>
+      <pre className="mt-6 overflow-x-auto font-mono text-sm">const stored = await armorRow(row, {"{ secret, readers, keys, rowKey }"})</pre>
 
       <ol className="mt-8 border-t border-ink" aria-live="polite">
         {steps.map(([name, text, code, result], i) => (

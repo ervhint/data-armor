@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { Download } from "lucide-react";
 import Button from "@/components/button";
 import Notice from "@/components/notice";
-import { lockedBar } from "@/components/seal";
+import OpenedField from "@/components/opened-field";
 import type { Stored } from "@/lib/armor";
 import { customerFields } from "@/lib/customers";
 import { signedInKeys } from "@/lib/sign-in";
@@ -67,7 +67,7 @@ export default function Shelves() {
   const fields = (shelf: Stored, changed?: string) => (
     <dl className="mt-5 grid grid-cols-[6rem_minmax(0,1fr)] gap-y-3 text-sm">
       {customerFields.map((f) => (
-        <Field key={f.id} label={f.label} locked={shelf.armor.secret.includes(f.id)} changed={f.id === changed} value={String(shelf[f.id] ?? "")} />
+        <OpenedField key={f.id} label={f.label} value={shelf.armor.secret.includes(f.id) ? undefined : String(shelf[f.id] ?? "")} changed={f.id === changed} wavy />
       ))}
       <dt className="text-ink/70">Fingerprint</dt>
       <dd className="font-mono text-xs break-all pt-0.5">{shelf.armor.fingerprint}</dd>
@@ -135,11 +135,3 @@ export default function Shelves() {
   );
 }
 
-function Field({ label, locked, changed, value }: { label: string; locked: boolean; changed?: boolean; value: string }) {
-  return (
-    <>
-      <dt className="text-ink/70">{label}</dt>
-      <dd className={`break-words ${changed ? "text-changed underline decoration-wavy" : ""}`}>{locked ? <><span className={`${lockedBar} max-w-36`} /><span className="sr-only">Locked</span></> : value}</dd>
-    </>
-  );
-}

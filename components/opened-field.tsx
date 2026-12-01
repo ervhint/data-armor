@@ -3,14 +3,18 @@ import { txUrl } from "@/lib/chain";
 
 export const when = (iso: string) => new Date(iso).toLocaleString("en", { dateStyle: "medium", timeStyle: "short" });
 
-/** One line of an opened row (inside a `dl`): the value, or the locked bar when it stayed sealed; marked when Act as Admin changed it. */
-export default function OpenedField({ label, value, changed }: { label: string; value?: string; changed?: boolean }) {
+/**
+ * One line of a row (inside a `dl`): the value, or the locked bar when it's sealed; marked when Act as Admin changed it.
+ * `wavy` marks the change with a wavy underline only (Two Shelves, which says what changed above the shelves).
+ */
+export default function OpenedField({ label, value, changed, wavy }: { label: string; value?: string; changed?: boolean; wavy?: boolean }) {
+  const mark = !changed ? "" : wavy ? "text-changed underline decoration-wavy" : "font-semibold text-changed";
   return (
     <>
       <dt className="text-ink/70 break-words">{label}</dt>
-      <dd className={`break-words ${changed ? "font-semibold text-changed" : ""}`}>
+      <dd className={`break-words ${mark}`}>
         {value === undefined ? <><span className={`${lockedBar} max-w-36`} /><span className="sr-only">Locked</span></> : value}
-        {changed && <span className="ms-2 font-normal">One letter changed here</span>}
+        {changed && !wavy && <span className="ms-2 font-normal">One letter changed here</span>}
       </dd>
     </>
   );

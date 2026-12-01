@@ -14,7 +14,8 @@ export function sessionCookie(address: string) {
 export function readSession(value: string | undefined) {
   const [data, sig = ""] = (value ?? "").split(".");
   const want = Buffer.from(mac(data ?? ""));
-  if (!data || want.length !== sig.length || !timingSafeEqual(want, Buffer.from(sig))) return;
+  const got = Buffer.from(sig);
+  if (!data || want.length !== got.length || !timingSafeEqual(want, got)) return;
   const { address, exp } = JSON.parse(Buffer.from(data, "base64url").toString());
   return exp > Date.now() ? (address as string) : undefined;
 }

@@ -52,7 +52,7 @@ async function problem(armor: Armor | undefined, fields: Record<string, unknown>
   if ((await fingerprintOf(armor, fields as Record<string, string>)) !== armor.fingerprint) return "The fingerprint doesn't match the row.";
   // I-2: a confirmed stamp from the signer, carrying this fingerprint.
   const stamp = await waitForTx(armor.stamp, 5000).catch(() => undefined);
-  if (stamp?.memo !== stampMemo(armor.fingerprint) || stamp.sender !== owner) return "The stamp on chain doesn't match this row.";
+  if (stamp?.memo !== stampMemo(armor) || stamp.sender !== owner) return "The stamp on chain doesn't match this row.";
 }
 
 export async function POST(req: Request) {

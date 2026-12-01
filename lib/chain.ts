@@ -72,8 +72,11 @@ export function signTx({ keys, accountNumber, sequence, messages, memo = "", gas
 
 async function getJson(path: string) {
   const res = await fetch(REST + path);
-  return { ok: res.ok, body: await res.json().catch(() => ({})) };
+  return { ok: res.ok, status: res.status, body: await res.json().catch(() => ({})) };
 }
+
+// A fetch failure is a TypeError; a testnet answering 5xx is reported the same way, so callers say "network", not "changed".
+const networkDown = (status: number) => new TypeError(`The network didn't answer (HTTP ${status}). Try again.`);
 
 /** Balance in uqor (0 for an address the chain hasn't seen yet). */
 export async function balance(address: string) {
@@ -90,8 +93,8 @@ export function refusalReason(log: string) {
 
 /** Simulate for gas, sign, broadcast. Returns the tx hash once the mempool accepts it. */
 export async function sendTx(keys: Keys, messages: AnyMessage[], { memo = "", mode = "hybrid" as SigningMode } = {}) {
-  const { ok, body } = await getJson(`/cosmos/auth/v1beta1/account_info/${keys.address}`);
-  if (!ok) throw new Error("This address has no test QOR yet.");
+  const { ok, status, body } = await getJson(`/cosmos/auth/v1beta1/account_info/${keys.address}`);
+  if (!ok) throw status === 404 ? new Error("This address has no test QOR yet.") : networkDown(status);
   const base = { keys, messages, memo, mode, accountNumber: BigInt(body.info.account_number), sequence: BigInt(body.info.sequence) };
   const rest = { rest: REST };
   const version = await resolveSignBytesVersion({ ...rest, chainId: CHAIN_ID });
@@ -114,10 +117,28 @@ export async function sendTx(keys: Keys, messages: AnyMessage[], { memo = "", mo
   return sent.txhash;
 }
 
-/** Wait until the tx is in a block. Throws with the reason when the chain refused it. */
+/** The newest confirmed tx sent by `sender` whose memo passes `match`, searching the chain newest first (D-39). */
+export async function newestTxWithMemo(sender: string, match: (memo: string) => boolean) {
+  const query = encodeURIComponent(`message.sender='${sender}'`);
+  for (let page = 1; ; page++) {
+    const { ok, status, body } = await getJson(`/cosmos/tx/v1beta1/txs?query=${query}&order_by=ORDER_BY_DESC&limit=100&page=${page}`);
+    if (!ok) throw networkDown(status);
+    const txs: { body: { memo: string } }[] = body.txs ?? [];
+    const at = txs.findIndex((t, i) => !body.tx_responses[i].code && match(t.body.memo));
+    if (at >= 0) return { hash: body.tx_responses[at].txhash as string, time: body.tx_responses[at].timestamp as string };
+    if (txs.length < 100) return undefined;
+  }
+}
+
+/**
+ * Wait until the tx is in a block. Throws with the reason when the chain refused it, "didn't confirm in time" when
+ * it was still not found, and a network TypeError when the testnet kept failing (never mistaken for a missing tx).
+ */
 export async function waitForTx(hash: string, timeoutMs = 60_000) {
+  let status = 404;
   for (const end = Date.now() + timeoutMs; Date.now() < end; ) {
-    const { ok, body } = await getJson(`/cosmos/tx/v1beta1/txs/${hash}`);
+    const { ok, body, ...res } = await getJson(`/cosmos/tx/v1beta1/txs/${hash}`);
+    status = res.status;
     if (ok) {
       const r = body.tx_response;
       if (r.code) throw new Error(refusalReason(r.raw_log));
@@ -126,5 +147,6 @@ export async function waitForTx(hash: string, timeoutMs = 60_000) {
     }
     await new Promise((r) => setTimeout(r, 1500));
   }
+  if (status !== 404) throw networkDown(status);
   throw new Error("The network didn't confirm it in time.");
 }

@@ -2,7 +2,7 @@
 
 **Armor your data. Storage sees boxes, not data.**
 
-Data Armor is a library for app builders. It encrypts, signs and stamps each row on your user's device, before the row reaches your database, a file or any other storage. If anyone changes the row later, even one letter, Data Armor tells you.
+Data Armor is a library for app builders. It encrypts, signs and stamps each row on your user's device, before the row reaches your database, a file or any other storage. If anyone changes the row later, even one letter, swaps it with another row or puts back an older copy, Data Armor tells you.
 
 {featuredImage}
 
@@ -21,19 +21,19 @@ Apps keep their users' data in storage someone else runs: Supabase, Firebase, S3
 One call before you save, one call after you read:
 
 ```ts
-const stored = await armorRow(row, { secret: ["phone", "note"], readers, keys }); // before you save
-const opened = await openRow(stored, keys);                                        // after you read
+const stored = await armorRow(row, { secret: ["phone", "note"], readers, keys, rowKey: row.id }); // before you save
+const opened = await openRow(stored, keys, row.id);                                               // after you read
 ```
 
 `armorRow` does three things on the user's device:
 
 1. **Lock.** Each secret column is sealed on its own with **ML-KEM-1024 + X25519** (QoreSeal), to the padlock (encryption key) of every reader: the value is encrypted with AES-256-GCM, and its key is locked for each reader with ML-KEM-1024 and X25519 together. Padlocks are read from QoreChain's on-chain key registry.
-2. **Sign.** The whole row, secret and readable columns together, is signed with **ML-DSA-87** plus a classical key (QoreSign).
-3. **Stamp.** A SHA-256 fingerprint of the row goes on QoreChain in a small transaction, so a later change can be dated.
+2. **Sign.** The whole row, secret and readable columns together, plus its row key, is signed with **ML-DSA-87** plus a classical key (QoreSign).
+3. **Stamp.** The row key and a SHA-256 fingerprint of the row go on QoreChain in a small transaction, so a later change can be dated and the newest version can be found.
 
 Your database stores the readable columns, the sealed columns (`qoreseal:…`) and one extra JSON column, `armor`. It never sees a secret value.
 
-`openRow` checks the signature against the signer's key on chain, rebuilds the fingerprint and compares it with the stamp. Then it opens the sealed columns if you're a reader. The result is `"unchanged"`, `"changed"` (with the check that failed) or `"not-reader"`.
+`openRow` checks the signature against the signer's key on chain, rebuilds the fingerprint and compares it with the stamp. It also checks that this stamp is the newest one the signer made for the row key (so an older copy put back is caught) and, when you pass it, that the row key is the one you asked for (so a swapped row is caught). Then it opens the sealed columns if you're a reader. The result is `"unchanged"`, `"changed"` (with the check that failed) or `"not-reader"`.
 
 ## Add It to Your App
 
@@ -51,10 +51,12 @@ const INVOICE_SECRET = ["customerName", "bankAccount", "notes"]; // amount and d
 import { armorRow } from "data-armor";
 
 export async function saveInvoice(invoice, keys, readers) {
-  const stored = await armorRow(invoice, { secret: INVOICE_SECRET, readers, keys });
+  const stored = await armorRow(invoice, { secret: INVOICE_SECRET, readers, keys, rowKey: invoice.id });
   return db.from("invoices").insert(stored); // any database client works the same way
 }
 ```
+
+`rowKey` is the row's own key, picked before saving (for example `crypto.randomUUID()`), kept in a column you look rows up by, and reused for each new version of the row.
 
 Not a database trigger: a trigger runs on the server, so the server would see the plain data first.
 
@@ -63,7 +65,7 @@ Not a database trigger: a trigger runs on the server, so the server would see th
 ```ts
 import { openRow } from "data-armor";
 
-const opened = await openRow(rowFromDb, keys);
+const opened = await openRow(rowFromDb, keys, invoiceId); // the row key you looked it up by
 if (opened.state === "changed") showWarning(opened.why);
 else render(opened.fields); // secret columns are there if you're a reader
 ```
@@ -73,7 +75,7 @@ Keys (24 words) and the one-time key registration are in the [package README](pa
 ### Four Ways to Check Your Data Is Protected
 
 1. **Look at your database.** Secret columns hold `qoreseal:…` text, and every row has an `armor` column. If you can read a secret value there, that row wasn't armored.
-2. **Run `openRow`.** It says `"unchanged"`. Without keys (`openRow(row)`) it still checks the signature, fingerprint and stamp; the secret columns just stay sealed.
+2. **Run `openRow`.** It says `"unchanged"`. Without keys (`openRow(row)`) it still checks the signature, fingerprint, stamp and that it's the newest version; the secret columns just stay sealed.
 3. **Look up the stamp.** `armor.stamp` is a transaction hash on QoreChain testnet. Its memo holds the row's fingerprint, and its block time says when the row was stamped.
 4. **Use the [Check a Row](https://data-armor.vercel.app/check) page.** Paste one row from your database or upload a row file. It runs `openRow` in your browser and shows which columns are sealed, which are readable, who signed and when it was stamped. Nothing is sent to our server or saved.
 
@@ -92,10 +94,10 @@ The demo at https://data-armor.vercel.app shows the whole flow on testnet, with 
 
 | Requirement | Where in the code | On testnet |
 | --- | --- | --- |
-| ML-KEM-1024 encryption | [`lockRow`](lib/armor.ts#L51) seals each secret column with QoreSeal (ML-KEM-1024 + X25519) to every reader's padlock | Row sealed to two readers, stamp [`AD7341F1…30D7`](https://api-testnet.qore.host/cosmos/tx/v1beta1/txs/AD7341F1D26BFF34CC362C5889030961BA91736FBAF50E54D2643F7CAF1730D7) |
+| ML-KEM-1024 encryption | [`lockRow`](lib/armor.ts#L58) seals each secret column with QoreSeal (ML-KEM-1024 + X25519) to every reader's padlock | Row sealed to two readers, stamp [`AD7341F1…30D7`](https://api-testnet.qore.host/cosmos/tx/v1beta1/txs/AD7341F1D26BFF34CC362C5889030961BA91736FBAF50E54D2643F7CAF1730D7) |
 | Registered recipient keys | [`registerPadlock`](lib/setup.ts#L24) puts the ML-KEM-1024 key in the on-chain registry; [`checkCard`](lib/cards.ts#L11) reads it back before every lock | `MsgRegisterKEMKey` [`AE198C79…E9AA`](https://api-testnet.qore.host/cosmos/tx/v1beta1/txs/AE198C79E76D5A3952DB34785ED1AFB9E4E5B8E411665337AB491EBF26ACE9AA), [`7618725F…3CF9`](https://api-testnet.qore.host/cosmos/tx/v1beta1/txs/7618725FD483B60DEFD81557B4CEF2CB9A7BA55A1C08EABB8A17852238833CF9) |
-| ML-DSA key binding | [`registerSigningKey`](lib/setup.ts#L13) registers the ML-DSA-87 key with proof of possession; [`signCard`](lib/setup.ts#L30) binds the encryption keys to it; [`openRow`](lib/armor.ts#L101) checks every signature against the chain | `MsgRegisterPQCKeyV2` [`86480DEC…0F04`](https://api-testnet.qore.host/cosmos/tx/v1beta1/txs/86480DECB0F65A216E56F62F1553FEC7AA820C6702E09D680D10FDF2690E0F04), [`D5911D7F…D4A9`](https://api-testnet.qore.host/cosmos/tx/v1beta1/txs/D5911D7FC89EC18B7CED85A6555D492DF3E98EBF0A3AF1EE08BE2F361B1DD4A9) |
-| Client-side encryption and decryption | [`armorRow`](lib/armor.ts#L78) and [`openRow`](lib/armor.ts#L101) run in the browser; the server [refuses a secret column in plain text](app/api/shelf/route.ts#L41) | Stamps from the browser, memo `data-armor:v2:{fingerprint}`: [`9C4A959A…B819`](https://api-testnet.qore.host/cosmos/tx/v1beta1/txs/9C4A959AD1FEB9AC3CEE280B37988CAEFD01EB65400001399330BB4B5F6AB819), [`0E013F97…09E5`](https://api-testnet.qore.host/cosmos/tx/v1beta1/txs/0E013F97DC81AA2575FF3FB994FE4AF8508D54151FBC7B906BC5EDDBADE909E5) |
+| ML-DSA key binding | [`registerSigningKey`](lib/setup.ts#L13) registers the ML-DSA-87 key with proof of possession; [`signCard`](lib/setup.ts#L30) binds the encryption keys to it; [`openRow`](lib/armor.ts#L121) checks every signature against the chain | `MsgRegisterPQCKeyV2` [`86480DEC…0F04`](https://api-testnet.qore.host/cosmos/tx/v1beta1/txs/86480DECB0F65A216E56F62F1553FEC7AA820C6702E09D680D10FDF2690E0F04), [`D5911D7F…D4A9`](https://api-testnet.qore.host/cosmos/tx/v1beta1/txs/D5911D7FC89EC18B7CED85A6555D492DF3E98EBF0A3AF1EE08BE2F361B1DD4A9) |
+| Client-side encryption and decryption | [`armorRow`](lib/armor.ts#L92) and [`openRow`](lib/armor.ts#L121) run in the browser; the server [refuses a secret column in plain text](app/api/shelf/route.ts#L41) | Stamps from the browser, memo `data-armor:v3:{rowKey}:{fingerprint}`: [`6FD9F733…C8EF`](https://api-testnet.qore.host/cosmos/tx/v1beta1/txs/6FD9F73316C8511E89360A355002A338CBE413E1F214CED37FDA3F3F85DBC8EF); before the row key (format v2): [`9C4A959A…B819`](https://api-testnet.qore.host/cosmos/tx/v1beta1/txs/9C4A959AD1FEB9AC3CEE280B37988CAEFD01EB65400001399330BB4B5F6AB819) |
 
 Every transaction above is signed with the hybrid ML-DSA-87 layer, except the key registration itself (the network's rule: the ML-DSA key isn't on chain yet).
 
@@ -166,7 +168,8 @@ Vitest, run on every push by GitHub Actions. The chain is faked at the network e
 - **Readers are fixed when you seal.** To add one, armor the row again.
 - **Lost words mean lost data.** There's no recovery yet.
 - **It catches changes, not deletes.** Your database can still delete a row.
-- **Columns your database adds** (like `id` or `created_at`) aren't signed. Check a Row lists them.
+- **Columns your database adds** (like `id` or `created_at`) aren't signed. Check a Row lists them. Use your own row key (`rowKey`) to tie a row to its place.
+- **"Newest" means newest from the same signer.** If someone else saves a new version under the same row key, the first signer's older version still opens as unchanged. Check `opened.signer`.
 - This is a hackathon build. It had a hackathon review, not an audit. Get a proper audit before real data.
 
 ## Team

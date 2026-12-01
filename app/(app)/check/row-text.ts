@@ -20,6 +20,6 @@ export function rowFromText(text: string): { stored: Stored } | { problem: strin
       armor = JSON.parse(armor); // some databases hand JSON columns back as text
     } catch {} // not JSON: the format check below says so
   }
-  if (!isArmor(armor)) return { problem: "The armor column isn't in Data Armor's format (v2), so this row can't be checked." };
+  if (!isArmor(armor)) return { problem: "The armor column isn't in Data Armor's format (v3), so this row can't be checked." };
   return { stored: { ...row, armor } };
 }

@@ -45,9 +45,9 @@ afterAll(async () => {
 
 async function stored(): Promise<typeof row & { armor: Armor }> {
   const card = signRecipientCard({ chainId: CHAIN_ID, address: me.address, keys: me.seal, classicalKey: me.classical, pqKey: me.pq });
-  const locked = await lockRow(row, ["phone", "note"], [card]);
+  const locked = await lockRow(row, ["phone", "note"], [card], "row-1");
   const armor = await signBox(locked, me);
-  memo = stampMemo(armor.fingerprint);
+  memo = stampMemo(armor);
   return { ...(locked.fields as typeof row), armor: { ...armor, stamp: STAMP } };
 }
 
@@ -90,7 +90,7 @@ test("a readable field changed after signing is refused", async () => {
 
 test("a stamp whose memo isn't this row's fingerprint is refused (I-2)", async () => {
   const body = await stored();
-  memo = stampMemo("00".repeat(32));
+  memo = stampMemo({ key: "row-1", fingerprint: "00".repeat(32) });
   const res = await post(body);
   expect([res.status, (await res.json()).error]).toEqual([400, "The stamp on chain doesn't match this row."]);
 });
@@ -136,9 +136,9 @@ test.skipIf(!hasDb)("Act as Admin changes one letter in your own row, and Undo p
 
 test.skipIf(!hasDb)("with no readable letters, Act as Admin changes a letter inside a sealed value", async () => {
   const card = signRecipientCard({ chainId: CHAIN_ID, address: me.address, keys: me.seal, classicalKey: me.classical, pqKey: me.pq });
-  const locked = await lockRow({ ...row, name: "" }, ["phone", "note"], [card]);
+  const locked = await lockRow({ ...row, name: "" }, ["phone", "note"], [card], "row-1");
   const armor = await signBox(locked, me);
-  memo = stampMemo(armor.fingerprint);
+  memo = stampMemo(armor);
   const body = { ...(locked.fields as typeof row), armor: { ...armor, stamp: STAMP } };
   const { id } = await (await post(body)).json();
 

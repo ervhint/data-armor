@@ -50,7 +50,7 @@ export default function TryRow() {
       }
       const readers = theirs && theirs.address !== mine.address ? [mine, theirs] : [mine];
       const row = Object.fromEntries(customerFields.map(({ id }) => [id, values[id] ?? ""]));
-      pending.draft = { row, secret: customerFields.map((f) => f.id).filter((f) => secret.includes(f)), readers };
+      pending.draft = { row, rowKey: crypto.randomUUID(), secret: customerFields.map((f) => f.id).filter((f) => secret.includes(f)), readers };
       router.push("/try/armor");
     } catch (e) {
       setFailed(errorText(e));
@@ -122,6 +122,7 @@ export default function TryRow() {
   secret: [${secretList}],
   readers: ${readersList},
   keys,
+  rowKey: crypto.randomUUID(),
 })`}
         </pre>
         <p className="mt-2 text-sm text-pretty text-ink/70">This updates as you tick. It&apos;s the one call your app makes.</p>

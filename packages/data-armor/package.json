@@ -1,6 +1,6 @@
 {
   "name": "data-armor",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Lock, sign and stamp a database row on the user's device before it is saved: ML-KEM-1024 + X25519 (QoreSeal), ML-DSA-87 (QoreSign), a fingerprint on QoreChain testnet.",
   "license": "Apache-2.0",
   "repository": { "type": "git", "url": "git+https://github.com/ervhint/data-armor.git", "directory": "packages/data-armor" },

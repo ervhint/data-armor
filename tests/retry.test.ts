@@ -35,7 +35,7 @@ beforeAll(() => {
 afterAll(() => vi.unstubAllGlobals());
 
 test("the stamp fails with no test QOR; Try Again keeps the locked and signed box", async () => {
-  const d: Draft = { row, secret: ["phone", "note"], readers: [card] };
+  const d: Draft = { row, rowKey: "row-1", secret: ["phone", "note"], readers: [card] };
   await armorAndSave(d, me, () => {});
   expect([nextStep(d), d.failed]).toEqual([2, "This address has no test QOR yet."]);
   const { locked, armor } = d;
@@ -47,7 +47,7 @@ test("the stamp fails with no test QOR; Try Again keeps the locked and signed bo
 });
 
 test("the save fails after the stamp; Try Again saves without stamping again", async () => {
-  const d: Draft = { row, secret: ["phone"], readers: [card] };
+  const d: Draft = { row, rowKey: "row-1", secret: ["phone"], readers: [card] };
   await armorAndSave(d, me, () => {}); // lock + sign, then the stamp fails (no QOR)
   d.stamp = { hash: "AB".repeat(32), height: 7n, time: "{stampTime}", memo: "", sender: me.address }; // as if the stamp confirmed
 

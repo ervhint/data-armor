@@ -16,7 +16,7 @@ export default function SignIn() {
   const router = useRouter();
   const [error, setError] = useState("");
   const [failed, setFailed] = useState("");
-  const [noPadlock, setNoPadlock] = useState(false);
+  const [missing, setMissing] = useState<"padlock" | "card">();
   const [loading, setLoading] = useState(false);
 
   async function submit(e: FormEvent<HTMLFormElement>) {
@@ -25,7 +25,7 @@ export default function SignIn() {
     const words = box.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
     const problem = wordsProblem(words);
     setFailed("");
-    setNoPadlock(false);
+    setMissing(undefined);
     if (problem) {
       box.focus();
       return setError(problem); // nothing is sent (AC-2.2)
@@ -35,8 +35,9 @@ export default function SignIn() {
     try {
       const keys = keysFromWords(words);
       const status = await setupStatus(keys);
-      if (!status.padlock || !status.card) return setNoPadlock(true); // AC-2.3
+      if (!status.padlock || !status.card) return setMissing(status.padlock ? "card" : "padlock"); // AC-2.3
       await signIn(keys);
+      box.value = ""; // Next keeps this page hidden for Back; don't leave the words in it (NF-3)
       router.push("/try");
     } catch (e) {
       setFailed(e instanceof TypeError ? "Couldn't reach the network. Check your connection." : errorText(e));
@@ -54,11 +55,11 @@ export default function SignIn() {
         </p>
 
         <div aria-live="polite">
-          {noPadlock && (
+          {missing && (
             <div className="mt-6">
-              <Notice title="Padlock Not Registered">
-                These words are fine, but nobody can lock a box to you until your padlock is on the chain.{" "}
-                <a href="/set-up">Register it on Set Up</a> with I Already Have Words.
+              <Notice title={missing === "padlock" ? "Padlock Not Registered" : "Signed Card Not Saved"}>
+                These words are fine, but nobody can lock a box to you until your {missing === "padlock" ? "padlock is on the chain" : "signed card is saved"}.{" "}
+                <a href="/set-up">{missing === "padlock" ? "Register it" : "Save it"} on Set Up</a> with I Already Have Words.
               </Notice>
             </div>
           )}

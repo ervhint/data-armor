@@ -31,7 +31,7 @@ await waitForTx(await registerSigningKey(keys));
 await waitForTx(await registerPadlock(keys));
 
 const row = { name: "{customerName}", phone: "{customerPhone}", note: "{customerNote}" };
-const stored = await armorRow(row, { secret: ["phone", "note"], readers: [signCard(keys)], keys });
+const stored = await armorRow(row, { secret: ["phone", "note"], readers: [signCard(keys)], keys, rowKey: crypto.randomUUID() });
 console.log("Stored:", { name: stored.name, phone: String(stored.phone).slice(0, 24) + "…", fingerprint: stored.armor.fingerprint, stamp: stored.armor.stamp });
 const opened = await openRow(stored, keys);
 console.log("Opened:", opened);

@@ -33,7 +33,7 @@ const openAs = (k: Keys, sealed: string) =>
 
 // T-3.4: each secret column sealed on its own to each reader's padlock from the chain (D-34); ML-DSA-87 signs every column.
 test("each secret column holds its own sealed value, and both readers open it", async () => {
-  const locked = await lockRow(row, ["phone", "note"], [cardOf(me), cardOf(other)]);
+  const locked = await lockRow(row, ["phone", "note"], [cardOf(me), cardOf(other)], "row-1");
   expect(locked.readable).toEqual(["name"]);
   expect(locked.readers).toEqual([me.address, other.address]);
   expect(locked.fields.name).toBe("{customerName}");
@@ -46,7 +46,7 @@ test("each secret column holds its own sealed value, and both readers open it", 
 });
 
 test("the signature covers every column, readable and sealed, with both keys", async () => {
-  const locked = await lockRow(row, ["phone", "note"], [cardOf(me)]);
+  const locked = await lockRow(row, ["phone", "note"], [cardOf(me)], "row-1");
   const armor = await signBox(locked, me);
   expect(armor.signer).toBe(me.address);
   expect(armor.signature.signatureType).toBe("ml-dsa-87-hybrid");
@@ -61,9 +61,32 @@ test("the signature covers every column, readable and sealed, with both keys", a
 
 // T-3.1 (library half) and I-5.
 test("nothing ticked secret is refused", async () => {
-  await expect(lockRow(row, [], [cardOf(me)])).rejects.toThrow("Tick at least one secret field.");
+  await expect(lockRow(row, [], [cardOf(me)], "row-1")).rejects.toThrow("Tick at least one secret field.");
 });
 
 test("a reader whose padlock isn't on the chain is refused", async () => {
-  await expect(lockRow(row, ["phone"], [cardOf(stranger)])).rejects.toThrow();
+  await expect(lockRow(row, ["phone"], [cardOf(stranger)], "row-1")).rejects.toThrow();
+});
+
+// T-I-5: a card signed by the right account but carrying another padlock (a swapped padlock) is refused.
+test("a card whose padlock doesn't match the one on chain is refused", async () => {
+  const swapped = signRecipientCard({ chainId: CHAIN_ID, address: me.address, keys: other.seal, classicalKey: me.classical, pqKey: me.pq });
+  await expect(lockRow(row, ["phone"], [swapped], "row-1")).rejects.toThrow();
+});
+
+// T-NF-6: a card for any other chain id is refused before anything is locked.
+test("a card for another chain is refused", async () => {
+  const card = signRecipientCard({ chainId: "qorechain-mainnet", address: me.address, keys: me.seal, classicalKey: me.classical, pqKey: me.pq });
+  await expect(lockRow(row, ["phone"], [card], "row-1")).rejects.toThrow("This card is not for QoreChain testnet.");
+});
+
+// T-NF-5 (first half): lock + sign of the example row on this machine. The chain is faked, so this times the crypto only.
+test("lock + sign of the example row takes under 1 s", async () => {
+  const start = performance.now();
+  await signBox(await lockRow(row, ["phone", "note"], [cardOf(me)], "row-1"), me);
+  expect(performance.now() - start).toBeLessThan(1000);
+});
+
+test("a secret field that isn't in the row is refused", async () => {
+  await expect(lockRow(row, ["Phone"], [cardOf(me)], "row-1")).rejects.toThrow('The secret field "Phone" isn\'t in the row.');
 });

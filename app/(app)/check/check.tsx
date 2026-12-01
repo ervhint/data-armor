@@ -116,6 +116,7 @@ function Verdict({ result, signedIn }: { result: Result; signedIn: boolean }) {
           <dt className="text-ink/70">Signed By</dt>
           <dd className="font-mono break-all">{opened.signer}</dd>
           <StampLine stamp={opened.stamp} />
+          <OpenedField label="Row Key" value={opened.rowKey} />
         </dl>
 
         <h3 className="mt-8 text-sm font-semibold">Sealed Columns ({secret.length})</h3>

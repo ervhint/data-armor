@@ -78,9 +78,9 @@ export default function OpenResult({ searchParams }: PageProps<"/try/open">) {
     );
   }
 
-  const { state, why, fields, signer, stamp } = result.opened;
+  const { state, why, fields, signer, stamp, rowKey } = result.opened;
   const changed = state === "changed";
-  const stampLine = <StampLine stamp={stamp} />;
+  const stampLine = <><StampLine stamp={stamp} /><OpenedField label="Row Key" value={rowKey} /></>;
   // Act as Admin knows which letter it changed, so that field is marked (AC-4.6); from the row alone it can't be known.
   const adminChange = result.shelf?.adminChange;
   const fieldLines = customerFields.map((f) => (

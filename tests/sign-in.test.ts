@@ -3,7 +3,7 @@ import { afterAll, beforeAll, expect, test, vi } from "vitest";
 import { GET, POST } from "@/app/api/sign-in/route";
 import { CHAIN_ID } from "@/lib/chain";
 import { keysFromWords, makeWords, wordsProblem } from "@/lib/keys";
-import { readSession } from "@/lib/session";
+import { readSession, sessionCookie } from "@/lib/session";
 import { signIn, signedInKeys } from "@/lib/sign-in";
 
 const hasDb = !!process.env.SUPABASE_URL && !!process.env.SUPABASE_SERVICE_KEY && !!process.env.SESSION_SECRET;
@@ -95,4 +95,9 @@ test.skipIf(!hasDb)("an address with no signing key on chain can't sign in", asy
 test("a forged session cookie is refused", () => {
   expect(readSession("eyJhZGRyZXNzIjoicW9yMSJ9.bad")).toBeUndefined();
   expect(readSession(undefined)).toBeUndefined();
+});
+
+test("a session cookie whose signature has non-ASCII characters is refused, not a crash", () => {
+  const [data, sig] = sessionCookie(keys.address).split(";")[0].slice("session=".length).split(".");
+  expect(readSession(`${data}.${"é".repeat(sig.length)}`)).toBeUndefined();
 });
