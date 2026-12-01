@@ -7,7 +7,7 @@ It is written from a private log that got one entry per chat, as a project rule 
 ## In Short
 
 - **Tool:** Claude Code (desktop app), mostly Claude Opus 5.5; Claude Sonnet 5.5 for the test skeleton (U0) and a subagent that drafted the test plan.
-- **Chats:** 21, mostly one per phase or build unit (`data-armor-P1-01`, `-P6-U3-01`, `-P7-02`, …), each handed off through `PROGRESS.md`.
+- **Chats:** 22, mostly one per phase or build unit (`data-armor-P1-01`, `-P6-U3-01`, `-P7-02`, …), each handed off through `PROGRESS.md`.
 - **The AI wrote** nearly all code, tests and docs, ran the checks, and drove the browser for testing.
 - **The human** owned the idea, every product choice, every gate, every commit, push, deploy and publish, and every step that needs wallet words or a sign-in.
 - **The AI made mistakes.** Every chat logged them with who caught them: Laras, tests, reviews or the AI's own checks. The main ones are below.
@@ -42,6 +42,7 @@ Rules the AI worked under (all in [`AGENTS.md`](AGENTS.md)):
 - **Design:** the "security printing" look, the seal rosette, the logo, the cover image.
 - **Research:** the fest rules and FAQ, the QoreSeal and QoreSign packages, how other wallets do backups and testnet banners, which key type most testnet accounts use.
 - **Ops:** Vercel config (region next to the database), a Supabase keep-alive job, the npm package build and a packed-install test.
+- **Demo video:** edited from Laras's 15 silent screen recordings with HyperFrames: AI voice and music (ElevenLabs), the problem animation, code cards, click and explain highlights, subtitles from the voice's word timings, blur on private data, a 4K render and the thumbnail.
 
 ## What the Human Decided
 
@@ -57,6 +58,7 @@ Laras made the product calls. Some of the ones that changed the product most:
 - **Check a Row as a Must**, after asking where a builder can be sure their data is protected (D-38).
 - **Fix the row-swap gap now** (option B), when the AI's review found it (D-39).
 - **Build everything from scratch** (D-21), the licence, the look, the logo, the phone layout, the tagline.
+- **The video shows how a builder uses it**, not just the demo page ("nice demo page, but how do I use it in my own app?"), and she reviewed four drafts before the 4K render.
 
 ## AI Mistakes and Who Caught Them
 
@@ -74,6 +76,7 @@ Laras made the product calls. Some of the ones that changed the product most:
 | Explanations that made the project sound weak ("ordinary AES", "none of the pieces is new") | "so what we're building is useless?" |
 | Raised two warnings from other fest projects as blockers without checking whether they applied (they didn't: browser calls to the testnet work) | She asked whether it was really a problem |
 | Guessed a label position and a fee instead of asking or measuring | The live run showed 0.034 QOR, not the guessed 0.18 |
+| Video drafts: highlight boxes too tight or sliding while the page moved, click rings that stayed after the click, a file picker blurred so much the picked file was hidden, a pen too small to see | Screenshots of each draft: "you highlighted what? i cannot see", "only my sensitive data" |
 
 **Caught by tests, reviews or tools:**
 
@@ -88,6 +91,7 @@ Laras made the product calls. Some of the ones that changed the product most:
 - Its first push made Vercel's first-ever deploy go to Production against an empty database, before Laras's yes. No writes happened; migrations were applied first, with her yes.
 - Ran a build while Laras was signed in, which reloaded the page and signed her out. Rule added: no build during a live sign-in.
 - A non-standard LICENSE copy, a hard-coded version in a test script, a header layout that wrapped to three lines.
+- The first video draft played every speed change at normal speed (the renderer ignores that setting), found on a frame sheet; speed changes were then built into the clips.
 
 ## Tool Limits
 
@@ -95,6 +99,7 @@ Laras made the product calls. Some of the ones that changed the product most:
 - **npm publish and npm login** needed her browser 2FA.
 - **Chrome couldn't shrink below the screen width**, so 375 px phone layouts were checked in a same-page frame, then on her real phone after deploy.
 - No public testnet explorer was found, so transaction links go to the testnet REST API.
+- **The AI can't hear.** Voice lines were checked by transcribing them back, and the music and sound levels were measured, not listened to; Laras judged the sound. It never viewed the recording that held her wallet words.
 - Some sites showed bot checks; the AI never touched a CAPTCHA and read an API instead (npm registry).
 
 ## How the Work Was Checked
@@ -122,3 +127,4 @@ Laras made the product calls. Some of the ones that changed the product most:
 | 1 Dec | `data-armor-P7-01` | Tests, reviews, fixes, row key (v3) (G6) |
 | 1 Dec | `data-armor-P7-02` | Vercel and Prod deploy, `data-armor@0.2.0`, phone fixes |
 | 1 Dec | `data-armor-P7-03` | This file, video script, README and fest page finish |
+| 1 Dec | `data-armor-video-check-01` | Clip check, video edit (4 drafts), 4K render, thumbnail |
