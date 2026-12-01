@@ -1,0 +1,25 @@
+# Free Supabase projects pause after ~7 days without database activity.
+# Every 3 days, one read per project with its public key. "Permission denied" (401) is fine: the query still reached Postgres.
+name: Keep Supabase awake
+on:
+  schedule:
+    - cron: "0 3 */3 * *"
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - ref: hvafgjgrrywubmehrbri
+            key: SUPABASE_PROD_PUBLISHABLE_KEY
+          - ref: jebjiiquunqignkvjwgk
+            key: SUPABASE_STAGING_PUBLISHABLE_KEY
+    steps:
+      - env:
+          KEY: ${{ secrets[matrix.key] }}
+        run: |
+          code=$(curl -s -o /dev/null -w '%{http_code}' "https://${{ matrix.ref }}.supabase.co/rest/v1/cards?select=address&limit=1" -H "apikey: $KEY")
+          echo "HTTP $code"
+          test "$code" -lt 500

@@ -1,0 +1,7 @@
+# Private files never leave this computer (same as .gitignore's private part).
+.env*
+internal/
+data-armor-idea.md
+HACKATHON-WORKFLOW-V17.md
+packages/*/dist/
+*.tgz
