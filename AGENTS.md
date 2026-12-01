@@ -15,6 +15,7 @@ Data Armor: a tool for app builders. It locks their users' data on the device (Q
 ## Stack and network
 
 - Next.js 16 (App Router) + TypeScript + Tailwind 4 + `lucide-react` (chosen in P3). Dev server: `npm.cmd run dev` → http://localhost:3000 (PowerShell blocks `npm.ps1`). Checks: `npx tsc --noEmit`, `npx eslint app components lib`, `npx next build` (all checked 30 Nov). `npm.cmd test` (Vitest, U0; the Staging test needs `.env.local`).
+- npm package `data-armor` (U6): `packages/data-armor/` (package.json, README, LICENSE copy), built with `tsc -p packages/data-armor` from `lib/index.ts` into `dist/` (gitignored). Library files in `lib/` import each other as `./x.ts` (rewritten to `.js` on build); the demo's own server calls live in `lib/bff.ts`, outside the package. `node packages/data-armor/try-packed.mjs` = T-6.2 (packs, installs in a temp project, runs live; needs faucet QOR). Never `npm publish` without Laras's yes.
 - Testnet only: chain id `qorechain-diana`, REST https://api-testnet.qore.host, RPC https://rpc-testnet.qore.host. Never mainnet or real funds (Laras's rule).
 - Repo https://github.com/ervhint/data-armor (public since 30 Nov, Apache-2.0, linked on the fest project page). Local git: branch `main`, remote `origin`, `gitleaks` pre-commit hook in `.git/hooks/pre-commit` (checked 30 Nov).
 - Vercel team `ervhint`, project `data-armor`, address `data-armor.vercel.app` attached and verified (30 Nov). No deploy until P7.

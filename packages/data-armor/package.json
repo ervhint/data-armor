@@ -1,0 +1,19 @@
+{
+  "name": "data-armor",
+  "version": "0.1.0",
+  "description": "Lock, sign and stamp a database row on the user's device before it is saved: ML-KEM-1024 + X25519 (QoreSeal), ML-DSA-87 (QoreSign), a fingerprint on QoreChain testnet.",
+  "license": "Apache-2.0",
+  "repository": { "type": "git", "url": "git+https://github.com/ervhint/data-armor.git", "directory": "packages/data-armor" },
+  "keywords": ["qorechain", "post-quantum", "ml-kem", "ml-dsa", "encryption", "signature"],
+  "type": "module",
+  "exports": { ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" } },
+  "files": ["dist"],
+  "engines": { "node": ">=20" },
+  "scripts": { "build": "tsc -p .", "prepack": "npm run build" },
+  "dependencies": {
+    "@qorechain/qoreseal": "^0.1.0",
+    "@qorechain/qoresign": "^0.2.0",
+    "@scure/bip39": "2.4.0",
+    "cosmjs-types": "0.11.0"
+  }
+}

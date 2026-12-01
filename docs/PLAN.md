@@ -42,9 +42,11 @@ Encrypted Apps "main requirements" (prizes page, 30 Nov) and where we show them:
 - **Must:**
   - The library `data-armor`: `armorRow` and `openRow` (lock, sign, tie the readable fields, stamp, check); padlocks fetched straight from the chain; signed card check; 24-word key helper; padlock registration.
   - The Try It page: Sign In With QoreChain; the example Customers row with secret-field ticks; readers: you plus optional added addresses (D-23); the four steps with code; save to Supabase; download as a file; open both; Act as Admin; the red flag.
+  - Check a Row page (D-38): a builder pastes or uploads one row from their own database and sees if it's protected, in the browser.
+  - Docs that say plainly: the builder picks the secret columns in code, and calls `armorRow` before every save (nothing seals on its own) (D-38).
   - Submission: public repo with a licence, README, video of 3 minutes or less, testnet addresses, `AI_USAGE.md`, the npm package `data-armor` (published with Laras's yes).
 - **Should:** a thin Supabase helper; a stranger who tries to open and is refused; the builder pays users' fees with a fee grant (check that QoreChain supports it first); a recovery reader.
-- **Could:** builders add their own fields on the Try It page; open a box someone uploads.
+- **Could:** builders add their own fields on the Try It page. (Opening a row someone uploads became the Check a Row Must, D-38.)
 - **Won't (this fest):** Quantum Notary for existing databases (shape B); search inside boxes; Firebase or S3 plugs; one box per field; re-locking old boxes when a reader is removed; mainnet.
 
 **Real vs acted in the demo.** Real on testnet: keys, padlocks, signed cards, sign-in, locking and opening in the browser, stamps, Supabase rows, the file, the admin change (demo data only), the second reader (a real second account, D-23). Acted: the "dishonest admin" is us pressing a button on our own demo database.
@@ -165,6 +167,14 @@ Covers: US-06 · Screens: S-01 · Depends on: U4 · Est: 1.5 h
 - AC-6.4 It is published to npm only after Laras's yes, with Laras's npm account.
 Tests: T-6.1 (unit), T-6.2 (integration), T-6.3 (manual), T-6.4 (manual)
 
+### U7 — Check a Row and builder docs  (Must · D-38)
+Covers: US-06 · Depends on: U4, U6 · Est: 2 h
+- AC-7.1 Given one row copied from any database (pasted JSON or an uploaded `.json` file), when the builder presses Check, then the page runs `openRow` in the browser and shows Unchanged or Changed (with the check that failed), which columns are sealed and which are readable, the signer and the stamp (time and link). Nothing is sent to our server or saved.
+- AC-7.2 Given no sign-in, when a row is checked, then the signature, fingerprint and stamp are still checked; sealed values stay sealed. Signed in as a reader, the sealed values open too.
+- AC-7.3 Given a row that isn't armored (no `armor`, or not JSON), when it is checked, then the page says plainly it is not protected and why; never "Unchanged".
+- AC-7.4 The package README and the repo README (the site's Docs link) say: the builder picks the secret columns in code; calls `armorRow` before every save, at the spot where they save (nothing seals on its own); reads with `openRow`; and the three ways to check data is protected (the database shows `qoreseal:…` and an `armor` column, `openRow` says Unchanged, the stamp on chain, or the Check a Row page). The example is generic, not only Customers.
+Tests: T-7.1 (unit), T-7.2 (e2e), T-7.3 (e2e), T-7.4 (manual)
+
 ### Shoulds (only if time allows, in this order)
 - Fee grant: the builder pays users' fees (the testnet answers fee-grant queries, checked 30 Nov; a real grant isn't tested yet).
 - Supabase helper (US-07).
@@ -210,6 +220,7 @@ Tests: T-6.1 (unit), T-6.2 (integration), T-6.3 (manual), T-6.4 (manual)
 | D-31 | 30 Nov | Set Up has "I Already Have Words", so someone whose words are already made can finish the steps not done yet (AC-1.6); Set Up shows 3 lines: Register Signing Key (tx 1), Register Padlock (tx 2), Save Signed Card | Claude's pick in U1, to be confirmed by Laras: keys live only in memory, so a reload or a failed step otherwise means new words |
 | D-36 | 30 Nov | Try It never names Supabase to the visitor: "Database Row", "Open From Database", "Opened from the database", errors "The database didn't…", the Save step's code `await db.insert("customers", stored)`, Home "before it reaches your database, a file or any other storage". The URL is `/try/open?from=database`. Our demo server still uses Supabase (Staging, Prod) | Laras: "our dev not only use supabase … change it all". Data Armor works with any storage |
 | D-37 | 30 Nov | Two Shelves: on wide screens (lg and up) Open From Database and Open From File sit to the right of the intro, so the next step shows without scrolling; on phones the order stays intro, shelves, Open buttons, Act as Admin. While Act as Admin's letter is changed, the intro says "The fingerprints still match, but one letter in the database row changed. Open it to see if Data Armor notices." | Laras pointed at the empty space beside the intro and picked A (move the buttons there) over a wider text or no change |
+| D-38 | 1 Dec | New Must U7: a Check a Row page (paste or upload one row, `openRow` in the browser, no save) plus builder docs: secret columns are picked in code, `armorRow` is called before every save, and three ways to check data is protected | Laras asked where a builder sets the secret columns, where data gets sealed on insert, and where a builder can be sure the data is protected; none had a page. Claude offered A (page, Should) / B (docs only) / C (both); Laras: "i want C, but make it as a MUST" |
 | D-35 | 30 Nov | Act as Admin (`PATCH /api/shelf`, own rows only) moves the middle letter of the first column with letters one step along the alphabet (readable columns first, else inside a sealed value) and writes `{ field, at, was }` in a new `customers.admin_change` column (migration `20261130220000_customers_admin_change.sql`). Undo puts the letter back and clears it. Open marks that field; the Downloaded File side shows the row as saved (the change undone) | Claude's pick in U5, confirmed by Laras when she accepted U5 ("ok, do it"): the row alone can't say which field changed (one signature covers all), and Undo needs the old letter; the demo's own record is the honest place for both |
 
 ## 6. Open questions

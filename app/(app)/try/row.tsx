@@ -6,7 +6,7 @@ import Button from "@/components/button";
 import Field from "@/components/field";
 import Checkbox from "@/components/checkbox";
 import Notice from "@/components/notice";
-import { readerCard } from "@/lib/cards";
+import { readerCard } from "@/lib/bff";
 import { customerFields, rowProblem } from "@/lib/customers";
 import { signedInKeys } from "@/lib/sign-in";
 import { pending } from "./draft";

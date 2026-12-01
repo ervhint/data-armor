@@ -79,10 +79,19 @@ Testnet only (`qorechain-diana`). Never mainnet. Values that change per person o
 
 | ID | Covers | Type | Steps (short) | Expected | Result | Evidence |
 | --- | --- | --- | --- | --- | --- | --- |
-| T-6.1 | AC-6.1 | unit | Build the library; check its exports and types | `data-armor` exports `armorRow`, `openRow`, the 24-word helper and padlock registration, with types | | |
-| T-6.2 | AC-6.2 | integration | Run `npm pack`; in a fresh scratch project install it and run `armorRow` → `openRow` on a sample row | The row comes back | | |
-| T-6.3 | AC-6.3 | manual | Read the package README | It has install, a short example, honest limits and credits (QoreSeal, QoreSign, the official workshop example) | | |
+| T-6.1 | AC-6.1 | unit | Build the library; check its exports and types | `data-armor` exports `armorRow`, `openRow`, the 24-word helper and padlock registration, with types | ✅ | `tests/package.test.ts` builds `packages/data-armor` (tsc) and checks `dist/index.js` exports and `dist/index.d.ts` names: armorRow, openRow, makeWords, keysFromWords, wordsProblem, registerSigningKey, registerPadlock, signCard, checkCard, waitForTx (30 Nov) |
+| T-6.2 | AC-6.2 | integration | Run `npm pack`; in a fresh scratch project install it and run `armorRow` → `openRow` on a sample row | The row comes back | ✅ | 1 Dec: `node packages/data-armor/try-packed.mjs`: tarball (14 files with README) installed in a temp project; `tsc` on the consumer file clean; new in-memory keys `qor14gg05r…ht9u3` funded by Laras from the faucet; signing key and padlock registered; `armorRow` stamp tx `4F3E5015…4E43` (2026-12-01T02:43:59Z), phone stored as `qoreseal:…`; `openRow` → "unchanged", all three fields back |
+| T-6.3 | AC-6.3 | manual | Read the package README | It has install, a short example, honest limits and credits (QoreSeal, QoreSign, the official workshop example) | ✅ | 1 Dec: Laras read it ("everything looks good for me") after a rewrite in a plain developer voice and the "Testnet only, for now" swap. `packages/data-armor/README.md`, in the tarball (`npm pack --dry-run`: 15 files) |
 | T-6.4 | AC-6.4 | manual | Laras says yes; publish to npm with Laras's npm account | The package is on npm; nothing was published before the yes | | |
+
+## U7 — Check a Row and Builder Docs
+
+| ID | Covers | Type | Steps (short) | Expected | Result | Evidence |
+| --- | --- | --- | --- | --- | --- | --- |
+| T-7.1 | AC-7.2 | unit | `openRow` on an armored row with no keys | Signature, fingerprint and stamp checked; "unchanged" or "changed" as for a reader; sealed values not opened | | |
+| T-7.2 | AC-7.1, AC-7.2 | e2e | On Check a Row, paste a downloaded row file, then one with a letter changed; once signed out, once signed in as a reader | Unchanged with sealed/readable columns, signer, stamp; then Changed with the check; signed in, sealed values open; no request to our server | | |
+| T-7.3 | AC-7.3 | e2e | Paste a plain row (no `armor`), then text that isn't JSON | "Not protected" with the reason; never Unchanged | | |
+| T-7.4 | AC-7.4 | manual | Read the package README and the repo README | Secret columns in code, `armorRow` before every save, `openRow`, the three checks, a generic example | | |
 
 ## Non-Functional and Invariants
 

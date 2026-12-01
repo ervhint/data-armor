@@ -1,9 +1,9 @@
 import { envelopeFromText, envelopeToText, open, seal, type RecipientCard } from "@qorechain/qoreseal";
 import { isQoreSignError, signMessage, toHex, type MessageSignature } from "@qorechain/qoresign";
 import { verifyMessageWithChain } from "@qorechain/qoresign/network";
-import { checkCard } from "@/lib/cards";
-import { CHAIN_ID, REST, sendMessage, sendTx, waitForTx } from "@/lib/chain";
-import type { Keys } from "@/lib/keys";
+import { checkCard } from "./cards.ts";
+import { CHAIN_ID, REST, sendMessage, sendTx, waitForTx } from "./chain.ts";
+import type { Keys } from "./keys.ts";
 
 // armorRow = Lock → Sign → Stamp, and openRow = Check → Open, both on the user's device (PLAN §1). Each step is exported so Try It can show them one by one.
 
@@ -75,11 +75,11 @@ export async function stampOnChain(armor: Armor, keys: Keys) {
 }
 
 /** The one call an app makes. Returns the row to store: every column (secret ones sealed) plus `armor`, never a plain secret. */
-export async function armorRow(row: Row, { secret, readers, keys }: { secret: string[]; readers: RecipientCard[]; keys: Keys }) {
+export async function armorRow<R extends Row>(row: R, { secret, readers, keys }: { secret: (keyof R & string)[]; readers: RecipientCard[]; keys: Keys }) {
   const locked = await lockRow(row, secret, readers);
   const armor = await signBox(locked, keys);
   const stamp = await stampOnChain(armor, keys);
-  return { ...locked.fields, armor: { ...armor, stamp: stamp.hash } };
+  return { ...locked.fields, armor: { ...armor, stamp: stamp.hash } } as R & { armor: Armor & { stamp: string } };
 }
 
 export type Opened = {

@@ -11,7 +11,8 @@ import Status, { type StepState } from "@/components/status";
 import { balance, FAUCET_URL, toQor, txUrl, waitForTx } from "@/lib/chain";
 import { firstWrongWord, keysFromWords, makeWords, pickCheckPositions, type Keys } from "@/lib/keys";
 import { signIn } from "@/lib/sign-in";
-import { NEEDED_UQOR, registerPadlock, registerSigningKey, saveCard, setupStatus, type SetupStatus } from "@/lib/setup";
+import { saveCard, setupStatus, type SetupStatus } from "@/lib/bff";
+import { NEEDED_UQOR, registerPadlock, registerSigningKey } from "@/lib/setup";
 
 const steps = [
   ["a", "Make 24 Words"],

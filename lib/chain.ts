@@ -9,7 +9,7 @@ import { MsgSend } from "cosmjs-types/cosmos/bank/v1beta1/tx";
 import { PubKey } from "cosmjs-types/cosmos/crypto/secp256k1/keys";
 import { SignMode } from "cosmjs-types/cosmos/tx/signing/v1beta1/signing";
 import { AuthInfo, TxBody } from "cosmjs-types/cosmos/tx/v1beta1/tx";
-import type { Keys } from "@/lib/keys";
+import type { Keys } from "./keys.ts";
 
 // QoreChain testnet only (NF-6, D-18). Called straight from the browser (D-17).
 export const CHAIN_ID = "qorechain-diana";

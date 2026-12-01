@@ -6,7 +6,7 @@ import Button from "@/components/button";
 import Field from "@/components/field";
 import Notice from "@/components/notice";
 import { keysFromWords, wordsProblem } from "@/lib/keys";
-import { setupStatus } from "@/lib/setup";
+import { setupStatus } from "@/lib/bff";
 import { signIn } from "@/lib/sign-in";
 
 const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));

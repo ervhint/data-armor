@@ -1,7 +1,7 @@
 import { signRecipientCard } from "@qorechain/qoreseal";
 import { toBase64 } from "@qorechain/qoresign";
 import { afterAll, beforeAll, expect, test, vi } from "vitest";
-import { readerCard } from "@/lib/cards";
+import { readerCard } from "@/lib/bff";
 import { CHAIN_ID } from "@/lib/chain";
 import { rowProblem } from "@/lib/customers";
 import { keysFromWords, makeWords, type Keys } from "@/lib/keys";
